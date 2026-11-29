@@ -47,11 +47,12 @@ select is(pg_temp.n('2026-12-05'), 12, 'sábado: 12 horas en total');
 select is((select array_agg(distinct max_personas) from pg_temp.d('2026-12-05')), array[10],
   'sin reservas, cada hora admite el máximo por reserva (10)');
 
-update public.turnos set intervalo_min = 20 where id = 1;
+-- (Desde la fase 4 el horario tiene que cuadrar con el intervalo: 06_panel.test.sql)
+update public.turnos set intervalo_min = 20, hora_fin = '15:20' where id = 1;
 select is(pg_temp.horas('2026-12-05', 1),
   array['13:00', '13:20', '13:40', '14:00', '14:20', '14:40', '15:00', '15:20'],
-  'intervalo de 20 min que no encaja con el fin: la última es 15:20');
-update public.turnos set intervalo_min = 30 where id = 1;
+  'intervalo de 20 min (13:00–15:20): la última es 15:20');
+update public.turnos set intervalo_min = 30, hora_fin = '15:30' where id = 1;
 
 -- ---------------------------------------------------------------------
 -- Días de cierre semanales, rango y reservas abiertas

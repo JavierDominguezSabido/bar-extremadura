@@ -9,7 +9,8 @@
 //
 // npm run test:funciones
 // Con SERVE_LOG=<archivo de salida de functions serve> también comprueba que los
-// fallos de los avisos quedan registrados en el log.
+// fallos de los avisos quedan registrados en el log, y antes de empezar espera a
+// que ESE `functions serve` esté listo (recomendado: ver esperarFunciones()).
 
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -140,7 +141,48 @@ async function enLog(evento, reservaId) {
 }
 
 // ---------------------------------------------------------------------
+// Esperar a que las funciones estén listas antes del primer test.
+//
+// Por qué (29/11/2026): al parar `functions serve`, su contenedor
+// (supabase_edge_runtime_*) se queda en marcha y sigue respondiendo. Al lanzar
+// otro `serve`, este sustituye el contenedor unos segundos después. Si los tests
+// empiezan en ese intervalo, las primeras peticiones van al contenedor viejo
+// mientras se apaga y el gateway responde 502 (en 1 de 10 ejecuciones fallaban
+// así los 2 primeros tests de disponibilidad). Una petición de prueba no basta:
+// la contesta el contenedor viejo. Por eso, con SERVE_LOG, se espera a la línea
+// "Serving functions on" de ESTE serve (el archivo se reescribe en cada arranque)
+// y después a que la función responda 200.
+// ---------------------------------------------------------------------
+async function esperarFunciones() {
+  const limite = Date.now() + 90_000;
+  if (process.env.SERVE_LOG) {
+    for (;;) {
+      const log = await readFile(process.env.SERVE_LOG, "utf8").catch(() => "");
+      if (log.includes("Serving functions on")) break;
+      if (Date.now() > limite) throw new Error(`functions serve no arranca (sin "Serving functions on" en ${process.env.SERVE_LOG})`);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  } else {
+    console.warn("Aviso: sin SERVE_LOG no se puede saber si `functions serve` acaba de arrancar; " +
+      "si lo acabas de lanzar, los primeros tests pueden dar 502.");
+  }
+  let ultimo = "";
+  for (;;) {
+    try {
+      const r = await fetch(`${FUNCIONES}/disponibilidad?fecha=${hoy}`, { headers: { origin: ORIGEN } });
+      await r.text();
+      if (r.status === 200) return;
+      ultimo = `HTTP ${r.status}`;
+    } catch (e) {
+      ultimo = e.cause?.code ?? e.message;
+    }
+    if (Date.now() > limite) throw new Error(`Las funciones no responden (${ultimo})`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
 before(async () => {
+  await esperarFunciones();
   await new Promise((ok) => servidor.listen(54400, "127.0.0.1", ok));
   await sql(ESTADO_INICIAL);
 });

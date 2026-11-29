@@ -73,9 +73,8 @@ select throws_ok(
 select results_eq(
   $$with u as (update public.reservas set estado = 'confirmada' returning 1) select count(*)::int from u$$,
   array[0], 'no-dueño no cambia reservas');
-select results_eq(
-  $$with d as (delete from public.reservas returning 1) select count(*)::int from d$$,
-  array[0], 'no-dueño no borra reservas');
+select throws_ok($$delete from public.reservas$$, '42501', null,
+  'no-dueño no borra reservas (desde la fase 4 nadie con authenticated tiene DELETE)');
 select results_eq(
   $$with u as (update public.ajustes set reservas_abiertas = false returning 1) select count(*)::int from u$$,
   array[0], 'no-dueño no cambia ajustes');
@@ -106,17 +105,19 @@ select results_eq('select count(*)::int from public.turnos', array[2], 'dueño v
 select results_eq('select count(*)::int from public.cierres', array[1], 'dueño ve los cierres');
 select results_eq('select count(*)::int from public.ajustes', array[1], 'dueño ve los ajustes');
 
-select lives_ok(
+-- Desde la fase 4 el dueño no inserta ni borra directamente: crea y edita con
+-- crear_reserva_manual() / editar_reserva() y anula cancelando (06_panel.test.sql).
+select throws_ok(
   $$insert into public.reservas (fecha, hora, turno_id, personas, nombre, telefono, acepta_privacidad)
     values ('2026-12-06', '21:00', 2, 4, 'Luis', '+34600000003', true)$$,
-  'dueño inserta reservas');
+  '42501', null, 'dueño no inserta reservas directamente');
 select results_eq(
   $$with u as (update public.reservas set estado = 'confirmada' where nombre = 'Ana' returning 1)
     select count(*)::int from u$$,
   array[1], 'dueño confirma reservas');
-select results_eq(
-  $$with d as (delete from public.reservas where nombre = 'Luis' returning 1) select count(*)::int from d$$,
-  array[1], 'dueño borra reservas');
+select throws_ok($$delete from public.reservas$$, '42501', null, 'dueño no borra reservas');
+select throws_ok($$update public.reservas set nombre = 'Otro'$$, '42501', null,
+  'dueño no cambia los datos de una reserva directamente (solo el estado)');
 
 select lives_ok($$insert into public.turnos (nombre, hora_inicio, hora_fin, max_personas) values ('Desayuno', '09:00', '10:30', 20)$$,
   'dueño crea turnos');

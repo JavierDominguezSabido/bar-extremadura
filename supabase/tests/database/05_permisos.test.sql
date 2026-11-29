@@ -36,7 +36,40 @@ from unnest(array['turnos_id_seq', 'cierres_id_seq', 'push_suscripciones_id_seq'
 -- ---------------------------------------------------------------------
 select table_privs_are('public', t, 'authenticated', array['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
                        'authenticated: solo CRUD en ' || t)
-from unnest(array['turnos', 'cierres', 'reservas', 'push_suscripciones']) t;
+from unnest(array['turnos', 'cierres', 'push_suscripciones']) t;
+
+-- reservas (fase 4): SELECT en la tabla y UPDATE solo en la columna estado.
+-- Crear y editar va por crear_reserva_manual() / editar_reserva(); borrar, nunca.
+select table_privs_are('public', 'reservas', 'authenticated', array['SELECT'],
+                       'authenticated: en la tabla reservas solo SELECT');
+select ok(has_column_privilege('authenticated', 'public.reservas', 'estado', 'UPDATE'),
+          'authenticated: UPDATE en reservas.estado');
+select ok(not has_column_privilege('authenticated', 'public.reservas', c, 'UPDATE'),
+          'authenticated: sin UPDATE en reservas.' || c)
+from unnest(array['id', 'created_at', 'updated_at', 'fecha', 'hora', 'turno_id', 'personas', 'nombre',
+                  'telefono', 'email', 'comentario', 'acepta_privacidad', 'ip_hash', 'origen']) c;
+select ok(not has_column_privilege('authenticated', 'public.reservas', c, 'INSERT'),
+          'authenticated: sin INSERT en reservas.' || c)
+from unnest(array['fecha', 'hora', 'turno_id', 'personas', 'nombre', 'telefono', 'estado', 'origen']) c;
+
+-- Funciones del dueño: solo authenticated (dentro comprueban es_dueno()).
+select ok(has_function_privilege('authenticated', f, 'EXECUTE'), 'authenticated ejecuta ' || f)
+from unnest(array[
+  'public.crear_reserva_manual(date, time, smallint, smallint, text, text, text, text, boolean)',
+  'public.editar_reserva(uuid, date, time, smallint, smallint, text, boolean)'
+]) f;
+select ok(not has_function_privilege(r, f, 'EXECUTE'), r || ' no ejecuta ' || f)
+from unnest(array['anon', 'service_role']) r,
+     unnest(array[
+       'public.crear_reserva_manual(date, time, smallint, smallint, text, text, text, text, boolean)',
+       'public.editar_reserva(uuid, date, time, smallint, smallint, text, boolean)'
+     ]) f;
+select is_empty(
+  $$select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+    where p.oid in ('public.crear_reserva_manual(date, time, smallint, smallint, text, text, text, text, boolean)'::regprocedure,
+                    'public.editar_reserva(uuid, date, time, smallint, smallint, text, boolean)'::regprocedure)
+      and a.grantee = 0$$,
+  'las funciones del dueño no se pueden ejecutar por PUBLIC');
 select table_privs_are('public', 'ajustes', 'authenticated', array['SELECT', 'UPDATE'],
                        'authenticated: solo SELECT y UPDATE en ajustes');
 

@@ -19,11 +19,13 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "test:concurrencia": "node scripts/test-concurrencia.mjs",
+    "test:realtime": "node scripts/test-realtime.mjs",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env",
     "test:funciones:unidad": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test supabase/functions/tests/unidad.test.ts",
     "test:funciones": "node --test supabase/functions/tests/integracion.test.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.119.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
