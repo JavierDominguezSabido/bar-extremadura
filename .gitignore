@@ -1,0 +1,25 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars*
+
+# Secretos (solo se sube la plantilla)
+.env*
+!.env.example
+
+# Originales de fotos y vídeos (pesados, nunca al repo)
+material/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
