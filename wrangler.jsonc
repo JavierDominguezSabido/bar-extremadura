@@ -17,6 +17,14 @@
   "preview_urls": true,
   "observability": {
     "enabled": true
+  },
+  // Keepalive de Supabase: una consulta ligera al día para que el proyecto Free
+  // no se pause por inactividad (07:00 UTC). Los cron solo corren en producción.
+  "triggers": {
+    "crons": ["0 7 * * *"]
+  },
+  "vars": {
+    // URL pública del proyecto de Supabase (no es secreta).
+    "SUPABASE_URL": "https://woiizgaiihfbgdgjtwsi.supabase.co"
   }
-  // "triggers": { "crons": [...] } se añade en la fase del keepalive de Supabase.
 }

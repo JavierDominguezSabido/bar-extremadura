@@ -50,22 +50,25 @@
 - Web Push a todos los dispositivos suscritos.
 - El email es el respaldo: ninguna reserva puede depender solo del push.
 
-## Datos (borrador; la migración definitiva se revisa antes de aplicarla)
-- `reservas`: id, created_at, fecha, hora, turno_id, personas, nombre, telefono, email (nullable), comentario, estado (`pendiente` | `confirmada` | `rechazada` | `cancelada`), acepta_privacidad, ip_hash (anti-abuso, opcional).
-- `turnos`: id, nombre, hora_inicio, hora_fin, intervalo_min, max_personas, activo, orden.
-- `ajustes` (una fila): dias_cierre (por defecto `{2}` = martes), antelacion_min_horas, dias_max_antelacion, max_personas_reserva, reservas_abiertas.
-- `cierres`: fecha, turno_id (null = todo el día), motivo.
-- `push_suscripciones`: endpoint, p256dh, auth, dispositivo, created_at.
-- RLS: el anónimo no accede a ninguna tabla salvo lo imprescindible para mostrar disponibilidad (mejor a través de una función que devuelva solo horas libres, nunca datos personales). El dueño autenticado accede a todo.
+## Datos
+La definición exacta está en `supabase/migrations/` (esto es el resumen). Días de la semana en ISO: 1 = lunes … 7 = domingo.
+- `reservas`: id, created_at, fecha, hora (hora de Madrid), turno_id, personas, nombre, telefono (E.164), email (nullable), comentario, estado (`pendiente` | `confirmada` | `rechazada` | `cancelada`), acepta_privacidad, ip_hash (anti-abuso; se borra a los 7 días).
+- `turnos`: id, nombre, hora_inicio, hora_fin (última hora reservable), intervalo_min, max_personas (aforo del turno), dias_semana (por defecto todos), activo, orden.
+  - Provisionales hasta confirmarlos con el dueño: Comida 13:00–15:30 y Cena 20:30–23:00, cada 30 min, 40 personas.
+- `ajustes` (una fila): dias_cierre (por defecto `{2}` = martes), antelacion_min_horas (2), dias_max_antelacion (30), max_personas_reserva (10), reservas_abiertas.
+- `cierres`: fecha_inicio, fecha_fin, turno_id (null = todo el día), motivo. "Cerrar reservas hoy" = un cierre de hoy.
+- `push_suscripciones`: user_id, endpoint, p256dh, auth, dispositivo, created_at.
+- Aforo: las reservas `pendiente` y `confirmada` ocupan plaza; `rechazada` y `cancelada` la liberan.
+- RLS: el anónimo no tiene ningún permiso. El dueño (usuario con `app_metadata.rol = 'dueno'`) accede a todo. La disponibilidad y la creación de reservas van solo por Edge Functions (service role), que llaman a las funciones SQL `disponibilidad()` y `crear_reserva()`.
 
 ## Edge Functions
 - `disponibilidad`: dada una fecha, devuelve los turnos y horas con plazas libres (sin datos personales).
-- `crear-reserva`: verifica Turnstile → valida contra ajustes/turnos/cierres/aforo (en hora de Madrid) → inserta → envía email + push. Limitar abusos (p. ej. máximo de solicitudes por teléfono/día).
-- La librería de Web Push para Deno se elige y se prueba en el plan de esa fase.
+- `crear-reserva`: verifica Turnstile → valida contra ajustes/turnos/cierres/aforo (en hora de Madrid) → inserta → envía email + push. Anti-abuso: máximo 3 solicitudes por teléfono y día, 10 por IP y hora.
+- Web Push con `@pushforge/builder` (solo Web Crypto; probado desde el runtime de Supabase hasta Chrome, incluido el 410 al darse de baja). Claves VAPID: pública en base64url, privada en JWK.
 
 ## Mantenimiento
-- Keepalive: Cron Trigger de Cloudflare (gratis) que hace una consulta ligera a Supabase cada pocos días, para que el proyecto Free no se pause por inactividad. No usar GitHub Actions para esto (GitHub desactiva los cron en repos sin actividad).
-- Borrado automático de reservas antiguas (por ejemplo, más de 12 meses) para cumplir el RGPD (pendiente de decidir el plazo).
+- Keepalive: Cron Trigger diario de Cloudflare (gratis) que hace una consulta ligera a Supabase, para que el proyecto Free no se pause por inactividad. No usar GitHub Actions para esto (GitHub desactiva los cron en repos sin actividad).
+- RGPD (pg_cron, todos los días): `ip_hash` a null a los 7 días y borrado de las reservas de hace más de 12 meses.
 
 ## Legal (RGPD)
 - Política de privacidad: responsable (el bar), datos recogidos, finalidad (gestionar la reserva), plazo de conservación, derechos, contacto (email del bar).

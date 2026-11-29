@@ -26,5 +26,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "out", ".wrangler", "worker", "worker-configuration.d.ts"]
+  "exclude": ["node_modules", "out", ".wrangler", "worker", "worker-configuration.d.ts", "supabase"]
 }
