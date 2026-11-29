@@ -32,6 +32,8 @@ npm run db:reset           # rehace la base local desde las migraciones
 npm run db:test            # tests de base de datos (pgTAP, supabase/tests/), con permisos como en la nube
 npm run test:concurrencia  # reservas a la vez (web, teléfono, recuperar, editar): no se pasa del aforo
 npm run test:realtime      # el aviso en tiempo real solo le llega al dueño (anon y otros usuarios, nada)
+# En REMOTO, solo lectura (no crea nada): anon no puede unirse al canal del panel ni recibe avisos
+# SUPABASE_URL=https://<ref>.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_… node scripts/test-realtime-anon-remoto.mjs 90
 npm run db:stop
 ```
 

@@ -351,11 +351,19 @@ src/lib/env-publico.ts             qué NEXT_PUBLIC_* se permiten y con qué for
    - que la publicación `supabase_realtime` está **vacía**;
    - que el trigger `reservas_avisar_panel` existe;
    - que en `realtime.messages` está solo la política del dueño.
+
+   ✅ **Aplicada el 29/11** (antes, copia de turnos y ajustes; no había reservas ni cierres). En remoto: `anon` sin ningún permiso en las 5 tablas; `authenticated`: `SELECT` y `UPDATE (estado)` en `reservas`, `EXECUTE` en `crear_reserva_manual` y `editar_reserva` (`security definer`); `crear_reserva` y `disponibilidad` solo `service_role`. Publicación vacía, los 5 triggers y una sola política en `realtime.messages`.
 1b. **Realtime en el proyecto (pedido por Javi):**
    - En el dashboard (Realtime → Settings), comprobar si hay una opción para **desactivar el acceso público a los canales** (que solo se permitan canales privados) y, si la hay, **desactivarlo**. El panel solo usa el canal privado, así que no se rompe nada. Apuntar aquí cómo se llama la opción y cómo ha quedado.
    - Después, **repetir allí el test de anon contra el canal** con un script de solo lectura que no crea usuarios ni datos (`scripts/test-realtime-anon-remoto.mjs`, con la clave publishable de producción). Se suscribe como anon al canal privado, a un canal público con el mismo nombre y a Postgres Changes de `reservas`.
    - Mientras está escuchando, tú cambias algo en el panel (por ejemplo, creas una reserva PRUEBA). Tiene que dar: unión al canal privado rechazada y **0 avisos** por las tres vías. Y el panel abierto en tu móvil sí lo recibe.
+
+   ✅ **Test de anon en remoto (29/11):** mientras escuchaba, creé por SQL la reserva "PRUEBA tiempo real" (30/11, con el teléfono del bar) y la confirmé. Canal privado rechazado (`Unauthorized`), 0 avisos por las tres vías, `anon` no puede leer `reservas` ni llamar a `crear_reserva_manual` (42501). Los 2 avisos sí están en `realtime.messages` (privados), así que el trigger funciona.
+   - La primera unión dio `MissingPartition` en vez de `Unauthorized`: era la primera conexión de Realtime al proyecto y las particiones de `realtime.messages` se crearon en ese momento. Repetido: `Unauthorized`.
+   - ⏳ El canal **público** con el mismo nombre se acepta (no recibe nada). La opción para impedirlo es **Realtime → Settings → "Allow public access"**: la tiene que desactivar Javi (en el navegador de Claude no hay sesión de Supabase). Después se repite el test: la unión al canal público también tiene que fallar.
 2. `functions deploy crear-reserva probar-aviso` (`probar-aviso` con `verify_jwt: false`, como en `config.jsonc`). Pruebas de humo: `probar-aviso` sin token → 401, con la clave publishable → 401; `crear-reserva` sigue igual.
+
+   ✅ **Desplegadas el 29/11** (`crear-reserva` v2, `probar-aviso` v1, las dos con `verify_jwt=false`). `probar-aviso`: sin token, con la publishable o con un token inventado → 401; desde otro origen → 403; el preflight desde la preview devuelve su origen. `crear-reserva` con el token de prueba de Turnstile → 403 `captcha_no_valido` (no crea nada); `disponibilidad` → 200.
 2b. Variables de build en Cloudflare (D11): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `NEXT_PUBLIC_VAPID_PUBLIC_KEY` de producción (públicas). Sin ellas, el build de la preview falla.
 3. Push de la rama → Workers Builds crea la preview: `https://fase-4-panel-bar-extremadura.barextremadura-monesterio.workers.dev/panel/` (el nombre exacto, el que dé Cloudflare).
 4. **Ojo: la preview usa la base de datos de PRODUCCIÓN** (en el plan Free no hay branching). Todo lo que se pruebe ahí son datos reales. Reservas de prueba (D12), todas con un nombre que empieza por **"PRUEBA"** y tu teléfono:
