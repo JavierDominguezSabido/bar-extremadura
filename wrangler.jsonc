@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Tiene que coincidir con el nombre del proyecto en el panel de Cloudflare.
+  "name": "bar-extremadura",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    // Salida de `next build` (output: 'export').
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // URL pública en *.workers.dev y URLs de preview para cada rama
+  // (Workers Builds sube una versión por rama para probarla en el móvil).
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": {
+    "enabled": true
+  }
+  // "triggers": { "crons": [...] } se añade en la fase del keepalive de Supabase.
+}
