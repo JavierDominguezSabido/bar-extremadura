@@ -25,6 +25,8 @@ const ERRORES: Record<string, { status: number; mensaje: string }> = {
   // De las propias funciones
   metodo_no_permitido: { status: 405, mensaje: "Método no permitido." },
   origen_no_permitido: { status: 403, mensaje: "Origen no permitido." },
+  no_autenticado: { status: 401, mensaje: "Tienes que entrar en el panel." },
+  solo_dueno: { status: 403, mensaje: "Esta cuenta no tiene acceso al panel." },
   cuerpo_no_valido: { status: 400, mensaje: "La solicitud no es válida." },
   cuerpo_demasiado_grande: { status: 413, mensaje: "La solicitud es demasiado grande." },
   parametros_no_validos: { status: 400, mensaje: "Parámetros no válidos." },

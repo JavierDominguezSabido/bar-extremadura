@@ -12,6 +12,8 @@
     "deploy": "wrangler deploy",
     "lint": "eslint",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
+    "test:panel": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/panel/panel.test.ts",
+    "panel:local": "node scripts/panel-local.mjs",
     "cf-typegen": "wrangler types",
     "media": "node scripts/optimizar-imagenes.mjs",
     "db:start": "supabase start",

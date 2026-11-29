@@ -454,11 +454,15 @@
     }
   },
 
-  // Las dos funciones son públicas (el formulario de reserva no tiene sesión):
-  // sin verificación de JWT. Las protegen Turnstile, CORS y las reglas de crear_reserva().
+  // disponibilidad y crear-reserva son públicas (el formulario de reserva no tiene
+  // sesión): sin verificación de JWT. Las protegen Turnstile, CORS y las reglas de
+  // crear_reserva(). probar-aviso es solo para el dueño, pero el token lo valida la
+  // propia función contra Auth (auth.getUser + rol), que es lo que recomienda
+  // Supabase con las claves de firma de JWT nuevas; así el 401/403 sale siempre de ahí.
   "functions": {
     "disponibilidad": { "verify_jwt": false },
-    "crear-reserva": { "verify_jwt": false }
+    "crear-reserva": { "verify_jwt": false },
+    "probar-aviso": { "verify_jwt": false }
   },
 
   "edge_runtime": {

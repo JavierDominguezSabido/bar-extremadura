@@ -1,0 +1,32 @@
+import type { Metadata, Viewport } from "next";
+import { PanelShell } from "@/panel/PanelShell";
+import "./panel.css";
+
+// El manifest y el service worker solo existen dentro de /panel/: la web
+// pública no se puede instalar. El panel nunca se indexa (tampoco al lanzar).
+export const metadata: Metadata = {
+  title: "Reservas · Bar Extremadura",
+  description: "Panel de reservas del Bar Extremadura.",
+  robots: { index: false, follow: false },
+  manifest: "/panel/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Reservas", statusBarStyle: "default" },
+  icons: {
+    icon: [{ url: "/panel/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/panel/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1d1d1d" },
+  ],
+};
+
+export default function PanelLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <PanelShell>{children}</PanelShell>;
+}

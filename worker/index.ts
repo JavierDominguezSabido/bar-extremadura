@@ -2,8 +2,17 @@
 // por aquí; este código solo se ejecuta cuando la ruta no coincide con ningún
 // archivo (entonces devuelve el 404 de out/) y en el Cron Trigger.
 
+import { rutaSegmentoRsc } from "./segmentos-rsc";
+
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    const alternativa = rutaSegmentoRsc(url.pathname);
+    if (alternativa) {
+      url.pathname = alternativa;
+      const r = await env.ASSETS.fetch(new Request(url, request));
+      if (r.ok) return r;
+    }
     return env.ASSETS.fetch(request);
   },
 

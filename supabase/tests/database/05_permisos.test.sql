@@ -5,6 +5,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+-- Los recuentos de abajo cuentan desde cero: se vacía dentro de esta transacción
+-- (se deshace al final), por si la base local tiene datos de prueba (npm run panel:local).
+delete from public.reservas;
+
 -- ---------------------------------------------------------------------
 -- service_role (Edge Functions): CRUD en las 5 tablas, secuencias y EXECUTE
 -- en las dos funciones que llaman por RPC

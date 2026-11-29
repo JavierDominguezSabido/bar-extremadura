@@ -33,37 +33,42 @@
 
 ## Panel del dueño (`/panel`, PWA instalable)
 - Login con Supabase Auth (un único usuario: el dueño).
-- **Reservas:** vista de hoy por defecto, cambiar de día; cada reserva muestra hora, personas, nombre, teléfono y comentario.
-  - Botones: **Confirmar**, **Rechazar**, **Cancelar**. Al confirmar/rechazar se abre WhatsApp con el mensaje al cliente ya escrito (`wa.me/<tel>?text=...`); el dueño solo pulsa enviar.
+- **Reservas:** vista de hoy por defecto (el "hoy" del panel cambia a las 04:00, para seguir viendo la cena de esa noche), cambiar de día; pendientes arriba, confirmadas por turno con su ocupación, anuladas plegadas; aviso de pendientes en otros días. Cada reserva muestra hora, personas, nombre, teléfono y comentario.
+  - Botones: **Confirmar**, **Rechazar**, **Cancelar** y **Recuperar** (una rechazada o cancelada vuelve a confirmada, solo si hay plazas). Solo se permiten esos cambios de estado (lo controla la base de datos). Al confirmar/rechazar se abre WhatsApp con el mensaje al cliente ya escrito (`wa.me/<tel>?text=...`), solo después de guardar; al cancelar, el dueño elige avisar o no.
   - Botón de llamar.
+  - **Reservas por teléfono / WhatsApp:** el dueño las apunta desde el panel (`origen = 'telefono'`, entran confirmadas, cuentan en el aforo, sin Turnstile ni límites anti-abuso; no se les aplican los cierres de la web). Si el turno está lleno, el panel avisa con las cifras y deja "Guardar igualmente".
+  - **Cambiar** fecha, turno, hora, personas y comentario de una reserva activa (mismo control de aforo, también con "Guardar igualmente"). Borrar no se puede: se cancela.
+  - Se actualiza sola: canal privado de Realtime (solo el dueño) + recarga al volver a la app y cada 60 s.
 - **Ajustes** (todo editable, nada fijo en el código):
   - Turnos: nombre, hora de inicio, hora de fin de reservas, intervalo entre horas (p. ej. cada 15 min), máximo de personas por turno, activo sí/no.
   - Días de cierre semanales (por defecto: martes).
   - Días/turnos cerrados sueltos (vacaciones, festivos) con motivo.
-  - **"Cerrar reservas hoy"** de un toque (cuando está lleno).
+  - **"Cerrar reservas hoy"** de un toque (cuando está lleno), para todo el día o solo un turno.
   - Antelación mínima (horas) y máxima (días), máximo de personas por reserva.
-- **Avisos:** botón "Activar avisos" para Web Push + instrucciones para instalar la app (iPhone: Compartir → Añadir a pantalla de inicio; Android: Instalar). En iPhone los avisos solo funcionan con la app abierta desde la pantalla de inicio (iOS 16.4+).
+- **Avisos:** botón "Activar avisos" para Web Push + "Enviar aviso de prueba" (Edge Function `probar-aviso`, solo el dueño) + instrucciones para instalar la app (iPhone: Compartir → Añadir a pantalla de inicio; Android: Instalar). En iPhone los avisos solo funcionan con la app instalada en la pantalla de inicio (iOS 16.4+). Al tocar un aviso se abre el panel en esa reserva.
 - El manifest de la PWA solo cubre `/panel` (instalar la web pública no tiene sentido).
 
 ## Avisos de reserva nueva
 - Email al email del bar (Resend) con todos los datos y un enlace al panel.
-- Web Push a todos los dispositivos suscritos.
+- Web Push a todos los dispositivos suscritos (sin teléfono ni email; lleva el id de la reserva y el enlace `/panel/?fecha=…&reserva=…`).
 - El email es el respaldo: ninguna reserva puede depender solo del push.
 
 ## Datos
 La definición exacta está en `supabase/migrations/` (esto es el resumen). Días de la semana en ISO: 1 = lunes … 7 = domingo.
-- `reservas`: id, created_at, fecha, hora (hora de Madrid), turno_id, personas, nombre, telefono (E.164), email (nullable), comentario, estado (`pendiente` | `confirmada` | `rechazada` | `cancelada`), acepta_privacidad, ip_hash (anti-abuso; se borra a los 7 días).
+- `reservas`: id, created_at, fecha, hora (hora de Madrid), turno_id, personas, nombre, telefono (E.164), email (nullable), comentario, estado (`pendiente` | `confirmada` | `rechazada` | `cancelada`), origen (`web` | `telefono`), acepta_privacidad (obligatoria en las de la web; `false` en las de teléfono), ip_hash (anti-abuso; se borra a los 7 días).
 - `turnos`: id, nombre, hora_inicio, hora_fin (última hora reservable), intervalo_min, max_personas (aforo del turno), dias_semana (por defecto todos), activo, orden.
   - Provisionales hasta confirmarlos con el dueño: Comida 13:00–15:30 y Cena 20:30–23:00, cada 30 min, 40 personas.
 - `ajustes` (una fila): dias_cierre (por defecto `{2}` = martes), antelacion_min_horas (2), dias_max_antelacion (30), max_personas_reserva (10), reservas_abiertas.
 - `cierres`: fecha_inicio, fecha_fin, turno_id (null = todo el día), motivo. "Cerrar reservas hoy" = un cierre de hoy.
 - `push_suscripciones`: user_id, endpoint, p256dh, auth, dispositivo, created_at.
 - Aforo: las reservas `pendiente` y `confirmada` ocupan plaza; `rechazada` y `cancelada` la liberan.
-- RLS: el anónimo no tiene ningún permiso. El dueño (usuario con `app_metadata.rol = 'dueno'`) accede a todo. La disponibilidad y la creación de reservas van solo por Edge Functions (service role), que llaman a las funciones SQL `disponibilidad()` y `crear_reserva()`.
+- RLS: el anónimo no tiene ningún permiso. El dueño (usuario con `app_metadata.rol = 'dueno'`) gestiona turnos, ajustes, cierres y sus dispositivos; en `reservas` solo lee y cambia el estado, y crea/edita con `crear_reserva_manual()` y `editar_reserva()`. La disponibilidad y la creación de reservas de la web van solo por Edge Functions (service role), que llaman a `disponibilidad()` y `crear_reserva()`.
+- Validaciones en la base de datos: turnos activos sin solaparse, horario que cuadre con el intervalo, al menos un día abierto, cierres sin duplicados.
 
 ## Edge Functions
 - `disponibilidad`: dada una fecha, devuelve los turnos y horas con plazas libres (sin datos personales).
-- `crear-reserva`: verifica Turnstile → valida contra ajustes/turnos/cierres/aforo (en hora de Madrid) → inserta → envía email + push. Anti-abuso: máximo 3 solicitudes por teléfono y día, 10 por IP y hora.
+- `crear-reserva`: verifica Turnstile → valida contra ajustes/turnos/cierres/aforo (en hora de Madrid) → inserta → envía email + push. Anti-abuso: máximo 3 solicitudes por teléfono y día (solo cuentan las de la web), 10 por IP y hora.
+- `probar-aviso`: push de prueba a los dispositivos del dueño que la llama (valida el token contra Auth y el rol; si no, 401/403).
 - Web Push con `@pushforge/builder` (solo Web Crypto; probado desde el runtime de Supabase hasta Chrome, incluido el 410 al darse de baja). Claves VAPID: pública en base64url, privada en JWK.
 
 ## Mantenimiento

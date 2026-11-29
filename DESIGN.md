@@ -22,3 +22,4 @@
 - App sencilla y clara, pensada para usarla rápido en el móvil durante el servicio.
 - Prioridad: ver las reservas de hoy y confirmar con un toque.
 - Puede compartir colores y tipografía con la web pública cuando estén decididos, pero se prioriza la claridad frente a la estética.
+- **Provisional (fase 4, hasta la marca):** colores neutros (blanco, casi negro, grises) en variables CSS de `src/app/panel/panel.css`; tema oscuro con `prefers-color-scheme`, el claro es el de referencia. Fuente del sistema, texto de 18 px, hora y personas grandes. Botones de 48 px (56 px los principales). Estados siempre con texto ("PENDIENTE", "CONFIRMADA") además del color. Barra inferior con Reservas · Ajustes · Avisos; confirmaciones y formularios en hojas inferiores (`<dialog>`). Iconos provisionales "BE" (`scripts/iconos-panel.mjs`).

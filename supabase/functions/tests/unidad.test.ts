@@ -179,7 +179,7 @@ test("email: asunto, datos y HTML escapado", () => {
   assert.ok(m.html.includes("&lt;script&gt;alert(1)&lt;/script&gt;<br>Y una trona"));
   assert.ok(m.html.includes('href="tel:+34604177963"'));
   assert.ok(m.html.includes('href="https://wa.me/34604177963"'));
-  assert.ok(m.html.includes('href="https://bar.ejemplo.workers.dev/panel/?fecha=2026-12-05"'));
+  assert.ok(m.html.includes(`href="https://bar.ejemplo.workers.dev/panel/?fecha=2026-12-05&amp;reserva=${reserva.id}"`));
   assert.ok(m.html.includes("sábado 5 de diciembre de 2026"));
   assert.ok(m.text.includes("Comentario: Alergia <script>alert(1)</script>\nY una trona"), "el texto plano va tal cual");
   const sinOpcionales = email({ ...reserva, email: null, comentario: null, personas: 1 }, "https://x.dev");
@@ -189,7 +189,9 @@ test("email: asunto, datos y HTML escapado", () => {
 
 test("push: payload mínimo y sin teléfono", () => {
   const p = push(reserva, "https://bar.ejemplo.workers.dev");
-  assert.deepEqual(Object.keys(p).sort(), ["body", "tag", "title", "url"]);
+  assert.deepEqual(Object.keys(p).sort(), ["body", "reserva_id", "tag", "title", "url"]);
+  assert.equal(p.reserva_id, reserva.id);
+  assert.equal(p.url, `https://bar.ejemplo.workers.dev/panel/?fecha=2026-12-05&reserva=${reserva.id}`, "el push abre esa reserva");
   assert.equal(p.body, `sáb 5 dic · 14:30 · 4 personas · Ana <b>"Pérez"</b>`); // texto plano: la notificación no interpreta HTML
   assert.ok(!JSON.stringify(p).includes("604177963"), "sin teléfono");
   assert.ok(!JSON.stringify(p).includes("ana@example.com"), "sin email");

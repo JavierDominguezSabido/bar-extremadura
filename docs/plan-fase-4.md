@@ -1,9 +1,11 @@
 # Plan · Fase 4 — panel del dueño (`/panel`)
 
 > **Estado (29/11/2026):** plan **aprobado por Javi** con cambios (reservas por teléfono, editar reservas, `probar-aviso` solo para el dueño y limpieza de las reservas PRUEBA). Rama `fase-4/panel`, creada desde `main` (`f4ed5fd`).
-> - ✅ Migración [`20261129150000_panel.sql`](../supabase/migrations/20261129150000_panel.sql) y sus tests, **solo en local**: `db:test` 409/409, `test:concurrencia` 6 rondas, `test:realtime` (5 de 5 ejecuciones) y los tests de las Edge Functions (10 unitarios + 36 de integración) pasan.
-> - ⏳ Edge Functions, panel y PWA.
-> - Sin commits y nada en remoto hasta que Javi lo apruebe.
+> - ✅ Migración [`20261129150000_panel.sql`](../supabase/migrations/20261129150000_panel.sql) y sus tests (commit `fbe7d04`, subido a la rama). Nada aplicado en remoto.
+> - ✅ **En local, sin commit:** Edge Functions (`reserva_id` en el push y `probar-aviso`), el panel entero (login, reservas, ajustes, avisos, contraseña nueva) y la PWA (manifest, iconos, `sw.js`, `_headers`).
+>   - Tests: `db:test` 409/409, `test:concurrencia` 6 rondas, `test:realtime`, `test:panel` 14, `test:funciones:unidad` 10 y `test:funciones` 44.
+>   - Probado a mano en el navegador (sección 6.2).
+> - ⏳ Falta: las variables de build en Cloudflare, el remoto (6.3) y la prueba en el móvil (6.4). Nada en remoto sin el OK de Javi.
 
 Punto de partida (fase 2, ya en producción):
 - `authenticated` tiene CRUD en `turnos`, `cierres`, `reservas` y `push_suscripciones`, y SELECT/UPDATE en `ajustes`. La RLS lo limita al dueño (`private.es_dueno()` = `app_metadata.rol = 'dueno'`). `anon` no tiene nada.
@@ -27,7 +29,7 @@ Punto de partida (fase 2, ya en producción):
 | **D8** | `trailingSlash: true` en `next.config.ts` (URLs `/panel/`, `/panel/ajustes/`). | El service worker en `/panel/sw.js` solo controla las URLs que empiezan por `/panel/`. Ahora la página se sirve en `/panel`, sin barra, y quedaría fuera (sección 4.1). |
 | **D9** | "¿Has olvidado la contraseña?" desde el panel (email de Supabase Auth). | Sin esto, si el dueño la olvida, la tiene que cambiar Javi desde el dashboard. Hay que configurar a mano las URLs de Auth y la plantilla en español (sección 7). |
 | **D10** ✏️ | Edge Function nueva **`probar-aviso`**: manda un push de prueba a los dispositivos del dueño. **Solo el dueño autenticado** (se valida el JWT y `rol = 'dueno'`): sin token o con un token no válido → 401; otro usuario → 403. Con tests. | Es la única forma de probar el push en el iPhone sin el formulario (fase 3). **Se queda después de la fase** porque la usa el botón "Enviar aviso de prueba" de la pantalla Avisos (sirve para comprobar los avisos al cambiar de móvil). Si Javi prefiere quitar el botón, se borra la función al terminar. |
-| **D11** | La URL de Supabase, la clave publishable y la clave VAPID pública van en un **`.env.production` subido al repo**. | Son públicas (AGENTS.md lo permite) y así no hay que configurar variables de build en Cloudflare. |
+| **D11** ✏️ | La URL de Supabase, la clave publishable y la clave VAPID pública van en las **variables de build de Cloudflare**, no en el repo (ningún `.env*` se sube). `next.config.ts` comprueba en cada build que solo estén las permitidas y con su forma (`src/lib/env-publico.ts`): si no, el build falla. | Javi pidió la opción más segura frente a un secreto metido por error. En el repo, un secreto se publica en GitHub con el `git push`, antes de que nada lo pueda parar. En Cloudflare, el build falla antes de publicar nada (y lo que no empieza por `NEXT_PUBLIC_` nunca llega al JavaScript). |
 | **D12** ✏️ | Para probarlo en el móvil, **reservas de prueba en producción** con el nombre "PRUEBA …" y tu teléfono. Al terminar se borran **todas**, y se comprueba con una consulta que no queda ninguna (sección 6.4). | En el plan Free no hay branching: **las previews usan la base de datos de producción** (sección 6.3). |
 | **D13** | Los textos de WhatsApp, fijos en el código en esta fase (sección 3.2). | Que el dueño los pueda editar desde Ajustes se puede añadir después si lo pide. |
 | **D14** | Cómo se aplican las reglas a las reservas del dueño (por teléfono y al editar): **no** se aplican los días de cierre, los cierres, "reservas online cerradas", la antelación ni el máximo por reserva (son reglas de la web). **Sí** se exige un turno activo que funcione ese día, una hora dentro del turno (sin tener que cuadrar con el intervalo: 14:10 vale), una fecha de hoy a un año como mucho, y como máximo 100 personas. "Recuperar" sigue sin poder forzar. | El dueño puede aceptar por teléfono una reserva aunque la web esté cerrada ese día. Lo que no tiene sentido (ayer, un turno que no existe) se rechaza. Si quiere recuperar una reserva sin plazas, puede subir el aforo o volver a apuntarla como reserva nueva forzando. |
@@ -281,7 +283,7 @@ src/lib/panel/                     puros, con tests en Node:
   validar-ajustes.ts
   errores.ts      código de la base de datos → mensaje en español
   plataforma.ts   iPhone / Android / instalada
-.env.production                    NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_VAPID_PUBLIC_KEY (D11)
+src/lib/env-publico.ts             qué NEXT_PUBLIC_* se permiten y con qué forma (next.config.ts lo comprueba; D11)
 .env.local (no se sube)            los mismos valores apuntando al stack local
 ```
 `useSearchParams` va dentro de `<Suspense>` (lo exige el export estático).
@@ -291,7 +293,7 @@ src/lib/panel/                     puros, con tests en Node:
 ### 6.1 Cambios en las Edge Functions
 - **`crear-reserva`:** el payload del push añade `reserva_id`, y la `url` pasa a `/panel/?fecha=…&reserva=<id>`. El enlace del email, igual. Se ajusta el test unitario de `avisos-plantillas`. Hay que volver a desplegarla.
 - **`probar-aviso`** (nueva, D10), `POST`:
-  - **Solo el dueño autenticado.** Se valida el JWT con `auth.getUser(token)` (contra Auth, no basta con decodificarlo) y que `app_metadata.rol === "dueno"`: sin token, con un token caducado o no válido, o con la clave publishable sola → **401**; un usuario sin el rol → **403**. `verify_jwt` se deja en `true` en `config.jsonc`.
+  - **Solo el dueño autenticado.** Se valida el JWT con `auth.getUser(token)` (contra Auth, no basta con decodificarlo) y que `app_metadata.rol === "dueno"`: sin token, con un token caducado o no válido, o con la clave publishable sola → **401**; un usuario sin el rol → **403**. ✏️ `verify_jwt` va en **`false`** en `config.jsonc`, como las otras dos: el token lo valida la propia función contra Auth (es lo que recomienda Supabase con las claves de firma de JWT nuevas), y así el 401/403 sale siempre de ella. ✅ 8 tests de integración (401 sin token, con un token inventado o con la clave publishable; 403 sin rol o con un origen ajeno; 405; 200 con 0 dispositivos; solo envía a los dispositivos del dueño).
   - CORS: los mismos orígenes que `crear-reserva`.
   - Manda el push **solo a las suscripciones de ese usuario**: "Prueba de avisos · Si ves esto, los avisos funcionan en este móvil". La `url` lleva a la última reserva pendiente, si hay alguna (así en el iPhone se prueba también lo de tocar la notificación); si no, a `/panel/avisos/`.
   - Devuelve `{ enviados, caducadas, fallidos }`.
@@ -316,6 +318,33 @@ src/lib/panel/                     puros, con tests en Node:
 5. Cerrar hoy y reabrir, comprobando con `disponibilidad` que cambia.
 6. Que la app se pueda instalar (DevTools → Application → Manifest).
 
+**Resultado (29/11/2026, navegador del panel de Claude a 375 × 812, contra el Supabase local):**
+- ✅ El usuario sin rol se queda en "Esta cuenta no tiene acceso al panel"; el dueño entra.
+- ✅ Una reserva creada con `crear-reserva` aparece sola en menos de 2 s (canal privado).
+- ✅ `?reserva=<id>` de otro día salta a ese día, la resalta y a los 5 s limpia la URL.
+- ✅ Confirmar y Rechazar: el enlace de WhatsApp lleva el número y el texto correctos. El navegador del panel bloquea la apertura automática, y para eso está el botón "Enviar WhatsApp a …".
+- ✅ Reserva por teléfono de 30 personas con la comida en 12 de 40: "quedaría en 42 de 40" → Guardar igualmente → "42 de 40 (por encima del aforo)".
+- ✅ "Recuperar" sin plazas: mensaje claro y no cambia nada.
+- ✅ Ajustes: un turno sin nombre y solapado no se guarda; bajar el aforo a 30 avisa del día que queda por encima.
+- ✅ `probar-aviso` desde el navegador con la sesión del dueño → 200.
+- ✅ Con `npm run preview` (el Worker sirviendo `out/`): `/panel?fecha=…` → 307 a `/panel/?fecha=…`, las cabeceras de `_headers` se aplican, el panel funciona con la CSP y el service worker se registra con alcance `/panel/`.
+- ❌→✅ Arreglados al probar:
+  - el botón de WhatsApp salía negro sobre negro;
+  - el bloque de cerrar reservas empujaba las pendientes hacia abajo (ahora es una línea y una hoja);
+  - el botón flotante tapaba la última tarjeta;
+  - las precargas de Next daban 404 (Worker);
+  - `01_rls` y `05_permisos` fallaban si la base local tenía reservas.
+- ⏳ **No probado aquí:** recibir un push de verdad (este navegador bloquea las notificaciones). Lo pruebas tú en tu Chrome (6.2b) y en el móvil (6.4).
+
+### 6.2b Prueba de Javi en local (su Chrome, antes de tocar nada en remoto)
+1. Docker Desktop abierto; `npm run db:start` (si no está ya) y `npm run panel:local`.
+2. En una terminal, `npm run functions:serve`; en otra, `npm run dev`.
+3. Chrome → `http://localhost:3000/panel/` → entrar con `dueno@local.test` (contraseña en `scripts/panel-local.mjs`). Probar también `sinrol@local.test`: no tiene que entrar.
+4. Avisos → Activar avisos → permitir → "Enviar aviso de prueba" → tiene que llegar la notificación de Chrome. Al tocarla se abre el panel en la reserva pendiente más reciente.
+5. Con el panel abierto en una pestaña, crear una reserva "como la web" (el comando está en el mensaje de Claude) → aparece sola y llega el push. Al tocarlo se abre esa reserva.
+6. Confirmar / Rechazar / Cancelar (con y sin aviso) / Recuperar, Cambiar, "+ Nueva reserva" (también con el turno lleno), cerrar hoy y reabrir, y Ajustes (intentar datos imposibles).
+7. DevTools → Application → Manifest: que se pueda instalar. Con la ventana estrecha (o la vista de móvil de DevTools), que se lea y se pulse bien.
+
 ### 6.3 Remoto (cada paso, con aprobación de Javi)
 1. `migration list --remote` → `db push --remote --dry-run` → revisión → `db push --remote --yes`. Comprobar:
    - los permisos, rol por rol;
@@ -326,7 +355,8 @@ src/lib/panel/                     puros, con tests en Node:
    - En el dashboard (Realtime → Settings), comprobar si hay una opción para **desactivar el acceso público a los canales** (que solo se permitan canales privados) y, si la hay, **desactivarlo**. El panel solo usa el canal privado, así que no se rompe nada. Apuntar aquí cómo se llama la opción y cómo ha quedado.
    - Después, **repetir allí el test de anon contra el canal** con un script de solo lectura que no crea usuarios ni datos (`scripts/test-realtime-anon-remoto.mjs`, con la clave publishable de producción). Se suscribe como anon al canal privado, a un canal público con el mismo nombre y a Postgres Changes de `reservas`.
    - Mientras está escuchando, tú cambias algo en el panel (por ejemplo, creas una reserva PRUEBA). Tiene que dar: unión al canal privado rechazada y **0 avisos** por las tres vías. Y el panel abierto en tu móvil sí lo recibe.
-2. `functions deploy crear-reserva probar-aviso` (+ `verify_jwt` de `probar-aviso` en `config.jsonc`). Pruebas de humo: `probar-aviso` sin token → 401; `crear-reserva` sigue igual.
+2. `functions deploy crear-reserva probar-aviso` (`probar-aviso` con `verify_jwt: false`, como en `config.jsonc`). Pruebas de humo: `probar-aviso` sin token → 401, con la clave publishable → 401; `crear-reserva` sigue igual.
+2b. Variables de build en Cloudflare (D11): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `NEXT_PUBLIC_VAPID_PUBLIC_KEY` de producción (públicas). Sin ellas, el build de la preview falla.
 3. Push de la rama → Workers Builds crea la preview: `https://fase-4-panel-bar-extremadura.barextremadura-monesterio.workers.dev/panel/` (el nombre exacto, el que dé Cloudflare).
 4. **Ojo: la preview usa la base de datos de PRODUCCIÓN** (en el plan Free no hay branching). Todo lo que se pruebe ahí son datos reales. Reservas de prueba (D12), todas con un nombre que empieza por **"PRUEBA"** y tu teléfono:
    - las creas **tú desde el panel** con "+ Nueva reserva" (así se prueba también esa pantalla). No mandan email ni push: los avisos solo salen de `crear-reserva`;
@@ -369,14 +399,14 @@ El push del iPhone (pendiente desde la fase 2) se da por probado con `probar-avi
 4. Probar en el móvil (6.4) y decirme si es iPhone o Android y qué versión. Y, cuando se sepa, cuál es el móvil del dueño.
 
 ## 8. Orden de trabajo (cada commit, cuando Javi lo apruebe)
-1. ✅ Migración + tests de base de datos + `test:concurrencia` + `test:realtime` (todo en local). Pendiente de commit (cuando Javi lo apruebe).
-2. Edge Functions: payload con `reserva_id` + `probar-aviso` + tests.
-3. Base del panel: `trailingSlash`, separar el layout, cliente de Supabase, `<PanelShell>` con el login, `.env.production`.
-4. Reservas (lista, estados, WhatsApp, Realtime, enlace directo).
-5. Ajustes.
-6. PWA: manifest, iconos, `sw.js`, pantalla de Avisos y `_headers`.
-7. Documentos en esta misma rama:
+1. ✅ Migración + tests de base de datos + `test:concurrencia` + `test:realtime` (commit `fbe7d04`).
+2. ✅ Edge Functions: payload con `reserva_id` + `probar-aviso` + tests (local, sin commit).
+3. ✅ Base del panel: `trailingSlash`, separar el layout, cliente de Supabase, `<PanelShell>` con el login (local, sin commit). Las variables públicas van en Cloudflare (paso 2b de 6.3).
+4. ✅ Reservas: lista, estados, WhatsApp, tiempo real, enlace directo, reserva por teléfono y cambiar.
+5. ✅ Ajustes.
+6. ✅ PWA: manifest, iconos, `sw.js`, pantalla de Avisos y `_headers`. Además, el Worker traduce las precargas de Next que el export de Next 16.4 guarda con otro nombre (daban 404).
+7. ✅ Documentos en esta misma rama:
    - **PRODUCT.md:** reservas por teléfono (`origen`) y editar, reglas de estado, "Recuperar", cierre por turno, corte de las 04:00, payload del push, `probar-aviso` y el límite anti-abuso solo para la web.
    - **DESIGN.md:** sección del panel con lo provisional.
-   - **AGENTS.md:** `trailingSlash`, `.env.production` con valores públicos y que las previews usan la base de datos de producción.
+   - **AGENTS.md:** `trailingSlash`, variables públicas en Cloudflare (con la comprobación del build) y que las previews usan la base de datos de producción.
 8. Remoto (6.3) → prueba en el móvil (6.4) → arreglos → merge (lo hace Javi).

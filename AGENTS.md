@@ -13,6 +13,10 @@ Web del Bar Extremadura (Paseo de Extremadura, 109, 06260 Monesterio, Badajoz): 
   - No tocar ningún otro proyecto de Supabase (Iguana Garage, LiftTrack…).
 - **Avisos al dueño:** email con Resend (cuenta creada con el email del bar; sin dominio propio solo puede enviar a ese email, que es justo lo que necesitamos) + Web Push en la PWA del panel.
 - **Anti-spam:** Cloudflare Turnstile en el formulario; el token se verifica en la Edge Function.
+- **URLs con barra final** (`trailingSlash: true`): el service worker del panel (`/panel/sw.js`) solo controla lo que empieza por `/panel/`.
+- **Variables públicas del frontend (`NEXT_PUBLIC_*`):** en producción y en las previews, en las **variables de build de Cloudflare** (Workers Builds → Settings → Build → Variables); en local, `.env.local` (no se sube) apunta al Supabase local. Ningún `.env*` se sube al repo. Solo se permiten las de `src/lib/env-publico.ts` (URL de Supabase, clave publishable, VAPID pública y site key de Turnstile): `next.config.ts` lo comprueba en cada build y falla si hay otro nombre, un valor con otra forma o algo que parezca un secreto.
+- **Las previews de Cloudflare usan la base de datos de PRODUCCIÓN** (en el plan Free de Supabase no hay branching): lo que se prueba en una preview son datos reales.
+- **Worker:** además del keepalive, traduce las precargas de Next por segmento que el export de Next 16.4 guarda con otro nombre (`worker/segmentos-rsc.ts`).
 - **Imágenes:** se optimizan con Sharp con `npm run media` (`scripts/optimizar-imagenes.mjs`: AVIF/WebP + varios tamaños). El script se ejecuta en local, no en el build de Cloudflare (allí no está `material/`), y lo que genera en `public/media/` (más `src/media/manifest.json`) se sube al repo. Nunca se suben originales pesados a `public/`.
 
 ## Seguridad y secretos
@@ -25,7 +29,7 @@ Web del Bar Extremadura (Paseo de Extremadura, 109, 06260 Monesterio, Badajoz): 
 - Una rama por tarea, creada desde `main` actualizado. Nada de commit/push/merge hasta que Javi lo apruebe. Borrar las ramas ya fusionadas.
 - Base de datos y funciones nuevas: primero el plan (y la migración SQL), Javi lo revisa, y después el código. Nunca cambiar producción sin aprobación.
 - Las migraciones van en `supabase/migrations/` y se aplican con la CLI (`npx supabase`, fijada en `package.json`). Cada tabla nueva lleva sus `GRANT` explícitos para cada rol que la use (también `service_role`): en la nube no hay permisos automáticos.
-- Antes de cualquier cambio en remoto, se prueba en local (Docker Desktop + `npm run db:start`): `npm run db:test` y `npm run test:concurrencia` tienen que pasar.
+- Antes de cualquier cambio en remoto, se prueba en local (Docker Desktop + `npm run db:start`): `npm run db:test`, `npm run test:concurrencia`, `npm run test:realtime`, `npm run test:panel` y los tests de las funciones (`test:funciones:unidad` y, con `SERVE_LOG`, `test:funciones`) tienen que pasar.
 - Después de desplegar, Javi lo prueba en su móvil real.
 - Si un documento (PRODUCT.md, DESIGN.md, AGENTS.md) se queda desactualizado, se actualiza en la misma rama.
 

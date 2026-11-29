@@ -12,27 +12,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// Raíz mínima: cada parte (web pública, panel) pone sus propios estilos.
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body
-        style={{
-          margin: 0,
-          minHeight: "100dvh",
-          display: "grid",
-          placeItems: "center",
-          padding: "16px",
-          boxSizing: "border-box",
-          fontFamily: "system-ui, sans-serif",
-          textAlign: "center",
-          background: "#fff",
-          color: "#111",
-        }}
-      >
-        {children}
-      </body>
+      <body style={{ margin: 0 }}>{children}</body>
     </html>
   );
 }

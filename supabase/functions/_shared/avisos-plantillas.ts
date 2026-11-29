@@ -17,12 +17,14 @@ export type ReservaNueva = {
 
 const personas = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
 
-export function urlPanel(siteUrl: string, fecha: string): string {
-  return `${siteUrl.replace(/\/+$/, "")}/panel/?fecha=${fecha}`;
+// Enlace al panel en ese día y, si se pasa, en esa reserva: /panel/?fecha=…&reserva=…
+export function urlPanel(siteUrl: string, fecha: string, reservaId?: string): string {
+  const base = `${siteUrl.replace(/\/+$/, "")}/panel/?fecha=${fecha}`;
+  return reservaId ? `${base}&reserva=${reservaId}` : base;
 }
 
 export function email(r: ReservaNueva, siteUrl: string) {
-  const panel = urlPanel(siteUrl, r.fecha);
+  const panel = urlPanel(siteUrl, r.fecha, r.id);
   const tel = r.telefono;
   const wa = `https://wa.me/${tel.replace(/^\+/, "")}`;
   const e = escaparHtml;
@@ -71,8 +73,9 @@ export function push(r: ReservaNueva, siteUrl: string) {
   return {
     title: "Nueva reserva",
     body: `${fechaCorta(r.fecha)} · ${hora(r.hora)} · ${personas(r.personas)} · ${r.nombre}`,
-    url: urlPanel(siteUrl, r.fecha),
+    url: urlPanel(siteUrl, r.fecha, r.id),
     tag: `reserva-${r.id}`,
+    reserva_id: r.id,
   };
 }
 

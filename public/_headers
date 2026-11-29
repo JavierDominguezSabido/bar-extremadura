@@ -1,0 +1,15 @@
+# Cabeceras de Cloudflare Workers static assets (se copia a out/_headers).
+# Panel del dueño: no se puede meter en un iframe, no manda la URL a otros
+# sitios y solo puede conectarse a Supabase (producción y, para `npm run
+# preview`, el Supabase local). Los scripts y estilos inline los necesita el
+# export estático de Next (no admite nonces).
+/panel/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://woiizgaiihfbgdgjtwsi.supabase.co wss://woiizgaiihfbgdgjtwsi.supabase.co http://127.0.0.1:54321 ws://127.0.0.1:54321; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Que las versiones nuevas del service worker lleguen enseguida
+/panel/sw.js
+  Cache-Control: no-cache
