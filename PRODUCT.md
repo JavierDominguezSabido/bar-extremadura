@@ -64,7 +64,7 @@ La definición exacta está en `supabase/migrations/` (esto es el resumen). Día
 ## Edge Functions
 - `disponibilidad`: dada una fecha, devuelve los turnos y horas con plazas libres (sin datos personales).
 - `crear-reserva`: verifica Turnstile → valida contra ajustes/turnos/cierres/aforo (en hora de Madrid) → inserta → envía email + push. Anti-abuso: máximo 3 solicitudes por teléfono y día, 10 por IP y hora.
-- La librería de Web Push para Deno se elige y se prueba en el plan de esa fase.
+- Web Push con `@pushforge/builder` (solo Web Crypto; probado desde el runtime de Supabase hasta Chrome, incluido el 410 al darse de baja). Claves VAPID: pública en base64url, privada en JWK.
 
 ## Mantenimiento
 - Keepalive: Cron Trigger diario de Cloudflare (gratis) que hace una consulta ligera a Supabase, para que el proyecto Free no se pause por inactividad. No usar GitHub Actions para esto (GitHub desactiva los cron en repos sin actividad).

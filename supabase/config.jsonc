@@ -451,6 +451,13 @@
     }
   },
 
+  // Las dos funciones son públicas (el formulario de reserva no tiene sesión):
+  // sin verificación de JWT. Las protegen Turnstile, CORS y las reglas de crear_reserva().
+  "functions": {
+    "disponibilidad": { "verify_jwt": false },
+    "crear-reserva": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

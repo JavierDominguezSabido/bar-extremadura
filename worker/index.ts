@@ -7,9 +7,23 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  // Keepalive de Supabase: se rellena en la fase de base de datos, junto con
-  // `triggers.crons` en wrangler.jsonc. De momento no hace nada.
-  async scheduled(controller) {
-    console.log(`scheduled (${controller.cron}): keepalive pendiente`);
+  // Keepalive de Supabase (cron diario de wrangler.jsonc): pide la
+  // disponibilidad de hoy, que hace una consulta real a Postgres. Así el
+  // proyecto Free no se pausa por inactividad.
+  async scheduled(controller, env) {
+    // (string: mientras esté vacío en wrangler.jsonc, el tipo generado es "")
+    const supabaseUrl: string = env.SUPABASE_URL;
+    if (!supabaseUrl) {
+      console.error(`keepalive (${controller.cron}): falta SUPABASE_URL en wrangler.jsonc`);
+      return;
+    }
+    const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+    const url = `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/disponibilidad?fecha=${hoy}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) {
+      // Al lanzar el error, la ejecución del cron sale como fallida en los logs de Cloudflare.
+      throw new Error(`keepalive: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+    }
+    console.log(`keepalive (${controller.cron}): ok`);
   },
 } satisfies ExportedHandler<Env>;

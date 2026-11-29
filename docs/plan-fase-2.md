@@ -1,9 +1,13 @@
 # Plan · Fase 2 — base de datos y Edge Functions de reservas
 
-> **Estado (29/11/2026):** plan aprobado con las decisiones de abajo.
-> **Hecho en local:** migraciones + tests de base de datos (159 pgTAP) + test de concurrencia, todo en verde.
-> **Pendiente:** spike de Web Push, Edge Functions, keepalive. **Nada aplicado en remoto.**
-> Rama: `fase-2/reservas-backend` (sin commit ni push hasta que lo apruebes).
+> **Estado (29/11/2026):**
+> - ✅ Migraciones y tests de base de datos (159 pgTAP + concurrencia). Commit `10d6a32`, subido.
+> - ✅ Edge Functions `disponibilidad` y `crear-reserva` en local, con 10 tests unitarios, 36 de integración y 2 escenarios de Turnstile rechazado.
+> - ✅ Keepalive diario en el Worker (probado en local con `wrangler dev --test-scheduled`).
+> - ✅ Web Push: **`@pushforge/builder` elegida**. Probada desde el runtime de Supabase hasta Chrome: 201, notificación recibida, y 410 al darse de baja. Firefox no se ha probado (Javi no lo usa); el iPhone, en la fase 4.
+> - **Nada aplicado en remoto.**
+>
+> Datos: producción = `https://bar-extremadura.barextremadura-monesterio.workers.dev`; el dueño entra al panel con `barextremadura.monesterio@gmail.com`.
 
 ## Decisiones (Javi, 29/11/2026)
 
@@ -11,181 +15,149 @@
 |---|---|
 | A | `turnos.dias_semana`: sí. |
 | B | `cierres` con `fecha_inicio` y `fecha_fin`: sí. |
-| C | "Cerrar reservas hoy" = un cierre de hoy (`inicio = fin = hoy`, `turno_id null`): sí. |
+| C | "Cerrar reservas hoy" = un cierre de hoy (`inicio = fin = hoy`, `turno_id null`). |
 | D | Las `pendiente` ocupan plaza; `rechazada` y `cancelada` la liberan. |
-| E | **Provisionales** (el dueño los cambia desde el panel; se confirman con él antes de lanzar): Comida 13:00–15:30 y Cena 20:30–23:00, todos los días menos martes, cada 30 min, 40 personas por turno. Antelación mínima 2 h, máxima 30 días, máximo 10 personas por reserva (más → mensaje de llamar/WhatsApp). |
-| F | Anti-abuso: máx. **3 solicitudes por teléfono y día** y **10 por IP y hora**. `ip_hash` a null a los **7 días**. |
-| G | RGPD: borrado de reservas a los **12 meses**. |
+| E | **Provisionales** (se confirman con el dueño antes de lanzar): Comida 13:00–15:30 y Cena 20:30–23:00, todos los días menos martes, cada 30 min, 40 personas por turno. Antelación mínima 2 h, máxima 30 días, máximo 10 personas por reserva. |
+| F | Anti-abuso: máx. 3 solicitudes por teléfono y día y 10 por IP y hora. `ip_hash` a null a los 7 días. |
+| G | RGPD: borrado de reservas a los 12 meses. |
 | — | Keepalive diario. |
-| — | Turnstile en local y en previews: **claves de prueba oficiales** de Cloudflare, nunca las reales. |
+| — | **Turnstile:** claves de prueba en local y en previews. En las previews el formulario se prueba hasta el envío; el flujo completo, en producción. **Nunca el secreto de prueba en producción.** |
 
-Detalles de cómo se aplican:
-- "Hora de fin" de un turno = **última hora a la que se puede reservar** (como dice PRODUCT.md): la comida admite reservas hasta las 15:30 y la cena hasta las 23:00. Si el dueño se refiere a la hora de cierre, se cambia en el panel.
-- "Todos los días menos martes": los turnos tienen `dias_semana` = todos y el martes lo cierra `ajustes.dias_cierre = {2}`. Así, si un día se abre el martes, basta con cambiar `dias_cierre`.
-- Los turnos provisionales y la fila de ajustes van **en la migración** (en remoto también existirán), no en un seed. Los tests crean sus propios datos.
-- "Por teléfono y día" = día natural en Madrid según `created_at` (se reinicia a medianoche de Madrid). Cuentan todas las solicitudes, también las rechazadas y canceladas.
-- "Por IP y hora" = ventana móvil de 60 minutos.
+Cómo se aplican:
+- La "hora de fin" de un turno es la **última hora reservable**.
+- El martes lo cierra `ajustes.dias_cierre = {2}`; los turnos tienen `dias_semana` = todos.
+- Los turnos provisionales y la fila de ajustes van en la migración.
+- "Por teléfono y día" = día natural de Madrid según `created_at` (cuentan también las rechazadas). "Por IP y hora" = ventana móvil de 60 min.
 
 ---
 
-## 1. Migraciones (hechas, en local)
+## 1. Migraciones ✅
 
 | Archivo | Qué hace |
 |---|---|
-| [`supabase/migrations/20261129100000_reservas.sql`](../supabase/migrations/20261129100000_reservas.sql) | Tablas, `CHECK`, índices, datos iniciales, permisos, RLS y las funciones `disponibilidad()` y `crear_reserva()`. |
-| [`supabase/migrations/20261129100100_mantenimiento_rgpd.sql`](../supabase/migrations/20261129100100_mantenimiento_rgpd.sql) | `private.mantenimiento_rgpd()` + trabajo diario de `pg_cron` a las 03:30 UTC: `ip_hash` a null a los 7 días y borrado de reservas de hace más de 12 meses. |
+| [`20261129100000_reservas.sql`](../supabase/migrations/20261129100000_reservas.sql) | Tablas, `CHECK`, índices, datos iniciales, permisos, RLS, `disponibilidad()` y `crear_reserva()`. |
+| [`20261129100100_mantenimiento_rgpd.sql`](../supabase/migrations/20261129100100_mantenimiento_rgpd.sql) | `private.mantenimiento_rgpd()` + `pg_cron` diario a las 03:30 UTC. |
 
-Esos archivos son la fuente de verdad del SQL; aquí solo va el resumen.
+Lo esencial: hora de pared de Madrid; dueño = `app_metadata.rol = 'dueno'`; el anónimo no tiene ningún permiso; `disponibilidad()` y `crear_reserva()` solo las puede ejecutar la `service_role`.
 
-- Fechas y horas de reserva = hora de pared de Madrid (`fecha date` + `hora time`). Para compararlas con "ahora": `(fecha + hora) at time zone 'Europe/Madrid'`. La base sigue en UTC; la zona va siempre explícita.
-- Días de la semana ISO (1 = lunes … 7 = domingo; martes = 2).
-- Teléfono en E.164 (`+34604177963`), garantizado por un `CHECK`.
-- **Dueño** = usuario autenticado con `app_metadata.rol = 'dueno'` en el JWT (`private.es_dueno()`). `app_metadata` solo se puede cambiar con la service role. Además, el registro de usuarios está desactivado. Aunque alguien consiguiera crearse una cuenta, no vería nada.
-- Se quitan todos los permisos por defecto de `anon` y `authenticated`. `authenticated` solo tiene los necesarios, y RLS los limita al dueño. La fila de `ajustes` no se puede borrar ni duplicar.
-- `disponibilidad()` y `crear_reserva()` solo las puede ejecutar la `service_role` (las Edge Functions). Las dos aceptan `p_ahora` (por defecto `now()`) solo para los tests; la Edge Function no lo pasa.
-- Índice único (fecha, turno, teléfono) entre las activas → evita el doble envío.
+## 2. Disponibilidad y aforo ✅
 
-## 2. Disponibilidad y aforo (hecho, en local)
+Todo en SQL. `crear_reserva()` vuelve a validar todo y toma un `pg_advisory_xact_lock` por (fecha, turno) antes de contar e insertar. Probado: 20 solicitudes simultáneas contra 40 plazas → 10 creadas, en 3 rondas. Sin el candado se llega a 80/40. Por HTTP: 15 a la vez → 10 creadas y 5 `sin_plazas`.
 
-El cálculo está entero en SQL (`public.disponibilidad`), así las reglas y la zona horaria están en un solo sitio. Para cada día del rango (como mucho 62 días por llamada):
-
-1. Entre hoy (en Madrid) y hoy + `dias_max_antelacion`.
-2. `reservas_abiertas = true`.
-3. El día de la semana no está en `dias_cierre`.
-4. Turnos `activo` cuyo `dias_semana` incluye ese día.
-5. Sin cierre que cubra esa fecha (de todo el día o de ese turno).
-6. Horas de `hora_inicio` a `hora_fin`, cada `intervalo_min`.
-7. Se quitan las horas que, en hora real de Madrid, caen antes de `ahora + antelacion_min_horas` (tiene en cuenta el cambio de hora).
-8. Aforo por turno: se quitan las horas si `max_personas − ocupadas ≤ 0`. Cada hora devuelve `max_personas = min(libres, max_personas_reserva)`.
-
-**Reservas simultáneas:** `crear_reserva()` vuelve a validar todo dentro de una transacción. Toma un `pg_advisory_xact_lock` por (fecha, turno), con eso suma las ocupadas y solo después inserta. Las solicitudes simultáneas para el mismo turno pasan de una en una; las de otros turnos no esperan. **Comprobado:** 20 solicitudes de 4 personas soltadas a la vez contra 40 plazas → exactamente 10 creadas y 40/40 en 3 rondas. Con una copia sin el candado se llega a 80/40, así que el test sí detecta el problema.
-
-Fuera del candado, a propósito: si el dueño confirma desde el panel una reserva rechazada o mete cambios a mano, puede pasarse del aforo. En la fase 4 el panel le avisará.
-
-## 3. Edge Functions (pendiente)
+## 3. Edge Functions ✅ (en local)
 
 ```
 supabase/functions/
-  _shared/      cors.ts · admin.ts · errores.ts · telefono.ts · turnstile.ts · email.ts · push.ts · fechas.ts
+  _shared/
+    errores.ts · telefono.ts · validacion.ts · cors.ts · formato.ts       puros (se testean con Node)
+    disponibilidad.ts · avisos-plantillas.ts · ip.ts                       puros
+    entorno.ts · turnstile.ts · avisos.ts                                  dependen de Deno / red
   disponibilidad/index.ts
   crear-reserva/index.ts
-  tests/        integración con deno test
+  tests/  unidad.test.ts · integracion.test.mjs · turnstile-rechazo.test.mjs
+  .env.example
 ```
 
-`verify_jwt = false` en las dos (son públicas). CORS solo para los orígenes del bar.
+`verify_jwt: false` para las dos en `supabase/config.jsonc` (comprobado: sin esa línea, la función pide JWT).
 
-### `disponibilidad` (GET, sin datos personales)
-- `?desde=…&hasta=…` → `{ dias: ["2026-12-02", …], max_personas_reserva: 10 }` (calendario).
-- `?fecha=…` → `{ fecha, turnos: [ { id, nombre, horas: [ { hora: "13:00", max_personas: 10 } ] } ] }`.
-- `Cache-Control: max-age=15`. Un test comprueba que la respuesta solo tiene esas claves.
+### `disponibilidad` (GET)
+- `?fecha=YYYY-MM-DD` → `{ fecha, max_personas_reserva, turnos: [{ id, nombre, horas: [{ hora, max_personas }] }] }`
+- `?desde=…&hasta=…` (≤ 62 días) → `{ desde, hasta, max_personas_reserva, dias: [...] }`
+- `Cache-Control: public, max-age=15`. Parámetros mal → 400 `parametros_no_validos`. Otro método → 405.
 
 ### `crear-reserva` (POST)
-1. Solo `POST` JSON ≤ 4 KB, CORS y validación del esquema (`zod`).
-2. **Turnstile** (`siteverify` con `idempotency_key` y `remoteip`): se exige `success`, `action === "reserva"` y `hostname` permitido. Con las claves de prueba es probable que `hostname` y `action` no traigan los valores reales. Lo compruebo al escribir la función, y si es así, esas dos comprobaciones solo se hacen con la clave real. Si falla → 403 y no se toca la base de datos.
-3. Normalizar: teléfono a E.164, textos recortados, `ip_hash` = HMAC-SHA256(IP, `IP_HASH_SECRET`).
-4. `rpc('crear_reserva')`. Códigos → HTTP: `sin_plazas`/`ya_existe` 409 · `grupo_grande` y las reglas de calendario 422 · `limite_telefono`/`limite_ip` 429 · `datos_no_validos` 400. Los mensajes al cliente van en español.
-5. Avisos en paralelo (`Promise.allSettled`, máximo ~5 s). Un fallo aquí no hace fallar la reserva:
-   - Email con Resend (respaldo obligatorio): de `onboarding@resend.dev` al email del bar, con `Idempotency-Key` = id de la reserva, datos escapados, enlaces `tel:`/`wa.me` y al panel, y un reintento si falla.
-   - Web Push a todas las suscripciones, con TTL 24 h y urgencia alta. Si responde 404/410, se borra esa suscripción.
-6. `201 { ok: true, id }`.
+1. Origen permitido (si no, 403), JSON ≤ 4 KB (413) y validación de campos (400 `datos_no_validos` con la lista `campos`; se rechazan los campos que no esperamos, p. ej. `estado`).
+2. **Turnstile** (`siteverify` con `idempotency_key` y `remoteip`). Con las claves de prueba Cloudflare devuelve `hostname: "example.com"`, sin `action` y con `metadata.result_with_testing_key: true` (comprobado). Por eso:
+   - un resultado de prueba solo se acepta si `TURNSTILE_PERMITIR_PRUEBA=si`, que existe **solo en local**. Si alguien pusiera un secreto de prueba en producción, se rechazaría todo (probado);
+   - con la clave real se exigen `hostname` ∈ `ALLOWED_HOSTNAMES` y `action === "reserva"`.
+3. Teléfono a E.164 y `ip_hash` = HMAC-SHA256(IP, `IP_HASH_SECRET`). La IP sale de `cf-connecting-ip`, luego `x-real-ip` y luego `x-forwarded-for`; el log apunta de qué cabecera salió (solo el nombre).
+4. `rpc('crear_reserva')`. Cada código → HTTP: 409 `sin_plazas`/`ya_existe`, 422 reglas de calendario y `grupo_grande`, 429 límites, 400 datos. Los errores de la base de datos que no son nuestros → 500 `error_interno`, sin detalles.
+5. **Avisos, después de guardar:** email y push en paralelo (`Promise.allSettled`, máximo 9 s cada uno). Si fallan, la reserva sigue guardada, se responde 201 y queda un registro `aviso_email_fallido` / `aviso_push_fallido` / `push_fallido` con el id de la reserva.
+   - Email (Resend): un reintento si es 5xx/429/red, ninguno si es 4xx. `Idempotency-Key: reserva-<id>`. Todo lo que escribe el cliente va escapado.
+   - Push: TTL 12 h (el JWT de VAPID caduca a la vez; algunos servicios rechazan los de 24 h justas), urgencia alta. Si responde 404/410, se borra la suscripción; un error de red no la borra. El payload no lleva teléfono ni email.
+6. `201 { ok: true }`, sin nada más.
 
-### Web Push: spike antes de elegir
-Candidatas, en este orden: `npm:@pushforge/builder` (Web Crypto, sin dependencias) → `jsr:@negrel/webpush` (Deno nativa, sin cambios desde 2024) → `npm:web-push` (usa `crypto.createECDH`, que puede fallar en el runtime). La prueba se hace con una función temporal en `supabase functions serve` y una página HTML en `localhost` con un service worker, enviando a Chrome (FCM) y a Firefox (Mozilla). Para darla por buena: respuesta 201, notificación bien descifrada, el 410 se detecta y no hay errores de "Not implemented". Apple se prueba en la fase 4 desde la PWA instalada en el iPhone, y se repite un envío real tras el deploy en remoto.
+Los logs solo llevan ids, códigos y nombres de servicio: comprobado que no aparece ningún teléfono, email, nombre ni IP. En el plan Free los logs de las funciones se guardan poco tiempo (1 día). Si se quiere un histórico de avisos fallidos, habría que añadir una columna o una tabla (no está en esta fase).
 
-### Keepalive
-`worker/index.ts` → `scheduled()` hace `GET {SUPABASE_URL}/functions/v1/disponibilidad?fecha=<hoy>`, con un cron diario `0 7 * * *` en `wrangler.jsonc`. `SUPABASE_URL` va como `vars` del Worker.
+### Web Push
+- `@pushforge/builder@2.0.5` (solo Web Crypto). **Comprobado en el runtime de Supabase** (edge-runtime 1.79.5, Deno 2.1.4): importa, cifra (aes128gcm), firma el JWT de VAPID y envía.
+- ✅ **Prueba real (29/11/2026)** con una función temporal y una página local (ya borradas): Chrome → `fcm.googleapis.com` respondió 201 dos veces, las notificaciones llegaron con el texto descifrado ("ñ á €" incluidos) y tras darse de baja respondió 410. Cifrado: 2–6 ms. Firefox no se ha probado.
+- Apple: en la fase 4, desde la PWA instalada en el iPhone.
+- Formato de las claves: pública en base64url (frontend) y privada en **JWK** (una línea JSON). Se generan con `npx @pushforge/builder vapid`.
 
-## 4. Anti-abuso (hecho en SQL)
+### Keepalive ✅
+`worker/index.ts` → `scheduled()` pide `disponibilidad?fecha=<hoy en Madrid>`, con un cron `0 7 * * *`. Si falla, lanza un error y la ejecución sale como fallida en los logs de Cloudflare. `SUPABASE_URL` en `vars` de `wrangler.jsonc` (vacía hasta tener el proyecto remoto). Los cron solo corren en la versión de producción (`main`).
 
-1. Turnstile (bots): sin token válido no se llega a la base de datos.
-2. Teléfono: máx. 3 solicitudes por día natural de Madrid.
-3. IP (`ip_hash`): máx. 10 en 60 minutos. Se borra a los 7 días.
-4. Doble envío: índice único → `ya_existe`.
-5. Tamaños: cuerpo ≤ 4 KB, `CHECK` de longitudes.
+## 4. Anti-abuso ✅
+Turnstile → 3 por teléfono y día → 10 por IP y hora → índice único (doble envío) → tamaños. Todo probado por SQL y por HTTP.
 
-## 5. Secretos y pasos manuales
+---
 
-| Valor | Dónde | ¿Secreto? |
-|---|---|---|
-| `TURNSTILE_SECRET_KEY` | `supabase secrets set` (en local, la de prueba en `supabase/functions/.env`) | Sí |
-| `RESEND_API_KEY` | `supabase secrets set` | Sí |
-| `VAPID_PRIVATE_KEY` | `supabase secrets set` | Sí |
-| `IP_HASH_SECRET` | `supabase secrets set` | Sí |
-| `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` | `supabase secrets set` (+ frontend en la fase 4) | No |
-| `ALLOWED_ORIGINS`, `ALLOWED_HOSTNAMES`, `SITE_URL`, `EMAIL_AVISOS` | `supabase secrets set` | No |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Las inyecta Supabase | — |
-| Site key de Turnstile | Frontend: la de prueba en local y previews, la real solo en producción | No |
+## 5. Lo que te toca hacer a mano
 
-**Claves de prueba de Turnstile** (públicas, de la documentación de Cloudflare). Site key que siempre pasa: `1x00000000000000000000AA`. Secretos: `1x0000000000000000000000000000000AA` (siempre pasa), `2x0000000000000000000000000000000AA` (siempre falla), `3x0000000000000000000000000000000AA` (token ya usado).
+Producción: `https://bar-extremadura.barextremadura-monesterio.workers.dev`. Dueño: `barextremadura.monesterio@gmail.com`.
 
-> ⚠️ **Decisión pendiente (para la fase 3):** un token de la site key de prueba solo lo acepta un secreto de prueba. Si las previews usan la site key de prueba contra el Supabase **remoto** (que tendrá el secreto real), `crear-reserva` devolverá 403 desde las previews. Hay tres opciones:
-> - (a) En las previews se prueba el formulario hasta el envío, y el flujo completo se prueba en la URL de producción antes de lanzar (sigue con `noindex`).
-> - (b) Un segundo proyecto Supabase Free como staging, con el secreto de prueba.
-> - (c) Que las previews apunten al Supabase local.
->
-> Mi recomendación es (a). En ningún caso pondría el secreto de prueba en el proyecto de producción.
+1. **Login de la CLI con la cuenta del bar.**
+   - En el navegador, entra en supabase.com con `barextremadura.monesterio@gmail.com` (ventana privada si tienes abierta tu cuenta personal).
+   - `npx supabase login` → autoriza en esa ventana.
+   - `npx supabase projects list` → tiene que salir **solo** `bar-extremadura`. Si salen Iguana Garage o LiftTrack, paramos.
+   - Pásame el *Reference ID* (no es secreto).
+2. **Auth** (panel de Supabase → Authentication):
+   - Sign In / Providers → desactivar **"Allow new users to sign up"**.
+   - Users → Add user → Create new user: `barextremadura.monesterio@gmail.com`, una contraseña que guardes tú y "Auto Confirm User". No me pases la contraseña.
+3. **Turnstile** (Cloudflare con la cuenta del bar → Turnstile → Add widget):
+   - Nombre "Reservas Bar Extremadura", modo **Managed**.
+   - Hostname: **solo** `bar-extremadura.barextremadura-monesterio.workers.dev` (las previews usan las claves de prueba).
+   - Guarda la **site key** (pública, pásamela para la fase 3) y la **secret key** (no me la pases).
+4. **Resend** (cuenta del bar): comprueba que el email de la cuenta es exactamente `barextremadura.monesterio@gmail.com` (sin dominio propio solo puede enviar ahí). API Keys → Create API key → permiso **Sending access**. Guarda la clave `re_…`.
+5. **Claves VAPID de producción:** `npx @pushforge/builder vapid`. La pública me la puedes pasar (va al panel en la fase 4); la privada (JWK) no.
+6. **`IP_HASH_SECRET`**, en PowerShell (aleatorio criptográfico):
+   ```powershell
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+   ```
+7. **Meter los secretos** (después de que yo haga el `link`, paso 1 del plan de abajo). Para que no queden en el historial de la terminal, crea `supabase/.env.produccion` (está ignorado por git) con:
+   ```
+   TURNSTILE_SECRET_KEY=<secret key de Turnstile>
+   RESEND_API_KEY=re_...
+   VAPID_PRIVATE_KEY={"kty":"EC","crv":"P-256","x":"...","y":"...","d":"..."}
+   VAPID_PUBLIC_KEY=<pública>
+   VAPID_SUBJECT=mailto:barextremadura.monesterio@gmail.com
+   IP_HASH_SECRET=<el del paso 6>
+   EMAIL_AVISOS=barextremadura.monesterio@gmail.com
+   SITE_URL=https://bar-extremadura.barextremadura-monesterio.workers.dev
+   ALLOWED_ORIGINS=https://bar-extremadura.barextremadura-monesterio.workers.dev,https://*-bar-extremadura.barextremadura-monesterio.workers.dev
+   ALLOWED_HOSTNAMES=bar-extremadura.barextremadura-monesterio.workers.dev
+   ```
+   Después ejecuta `npx supabase secrets set --env-file supabase/.env.produccion`, comprueba con `npx supabase secrets list` (solo enseña los nombres) y **borra el archivo**.
+   **No** pongas `TURNSTILE_PERMITIR_PRUEBA` ni `RESEND_API_URL`: son solo para local.
 
-Pasos manuales:
-1. ~~Docker Desktop~~ ✅ hecho.
-2. Deno (opcional, para los tests de las funciones): `winget install DenoLand.Deno`.
-3. **Login de la CLI con la cuenta del bar** (solo hace falta para el remoto): en el navegador, entra en Supabase con `barextremadura.monesterio@gmail.com` (ventana privada si tienes abierta tu cuenta personal) → `npx supabase login` → `npx supabase projects list` tiene que mostrar **solo** `bar-extremadura`. Pásame el *Reference ID* (no es secreto).
-4. Auth (panel de Supabase): desactivar "Allow new users to sign up" y crear el usuario del dueño (la contraseña no me la pases). El SQL que le pone `rol = 'dueno'` lo preparo yo.
-5. Turnstile (Cloudflare, cuenta del bar): widget "Reservas", modo Managed, hostname de producción. Site key (pública) y secret (no me la pases).
-6. Resend (cuenta del bar): comprobar que el email de la cuenta es el del bar → API key con permiso "Sending access".
-7. VAPID: `npx web-push generate-vapid-keys --json` (o el formato que pida la librería elegida; te aviso tras el spike).
-8. `IP_HASH_SECRET` en PowerShell: `[Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) }))`
-9. Meter los secretos tú: `npx supabase secrets set …`, y comprobar con `npx supabase secrets list`.
+## 6. Plan para el remoto (cada paso con tu OK)
 
-## 6. Pruebas en local
-
-```bash
-npm run db:start           # Supabase local (Docker)
-npm run db:reset           # rehace la base desde las migraciones
-npm run db:test            # 159 tests pgTAP
-npm run test:concurrencia  # 20 a la vez contra el mismo turno
-```
-
-### Ya probado ✅ (29/11/2026)
-- **RLS (53 tests):** el anónimo no lee, inserta, cambia ni borra nada en las 5 tablas ni llama a las funciones. Un autenticado que no es el dueño no ve nada y no cambia nada. El dueño puede todo, no puede borrar ni duplicar la fila de ajustes y solo ve sus dispositivos push. La `service_role` sí llama a las funciones. `disponibilidad()` solo devuelve fecha, turno, hora y plazas.
-- **Por HTTP** con la clave publishable: las 5 tablas → 401 (`42501`); RPC `disponibilidad`/`crear_reserva` → 401; `mantenimiento_rgpd` no está expuesta (404); registro de usuarios → `signup_disabled`.
-- **Disponibilidad (47 tests):**
-  - horas generadas (incluido un intervalo que no encaja con el fin);
-  - martes y otros días de cierre; rango de 30 días; rangos no válidos; `reservas_abiertas`;
-  - turno inactivo y `dias_semana`; cierres de día, de turno, de vacaciones y "cerrar hoy";
-  - antelación mínima (11:00 / 11:01 / 12:55 / 13:31); medianoche en Madrid frente a UTC;
-  - cambios de hora de marzo y octubre (con UTC+1 fijo fallaría);
-  - aforo 38/40 → 2 plazas, 40/40 → desaparece; las rechazadas y canceladas no cuentan; tope de personas por reserva.
-- **crear_reserva (52 tests):**
-  - caso normal (datos limpios, `pendiente`, `created_at`);
-  - cada código de error del calendario y de las horas;
-  - aforo hasta 40 exactas, y una rechazada o cancelada libera sus plazas;
-  - `ya_existe`;
-  - límite por teléfono (la 4.ª del día falla, también si hay rechazadas; vuelve a poder tras la medianoche de Madrid);
-  - límite por IP (la 11.ª en la hora falla; otra IP sí; vuelve a poder pasada la hora);
-  - datos no válidos (teléfono sin E.164, email, nombre, comentario de 501 caracteres, privacidad sin aceptar, `ip_hash` raro).
-- **RGPD (7 tests):** IP de 7 días y 1 minuto → borrada; la de casi 7 días se queda; reserva de hace 12 meses y 1 día → borrada; la de 12 meses justos se queda; el trabajo de `pg_cron` está programado.
-- **Concurrencia:** ver la sección 2.
-- **Los tests detectan fallos:** al darle `SELECT` en `reservas` al anónimo, el test "anon no lee reservas" falla. Al quitar el candado, el test de concurrencia ve 80/40.
-
-### Pendiente (con las Edge Functions)
-- Turnstile con las claves de prueba (pasa, falla, token ya usado), sin token, método, JSON roto, cuerpo grande, CORS.
-- Normalización de teléfonos (`604177963`, `604 17 79 63`, `+34…`, `0034…`, extranjeros, basura).
-- Forma exacta de la respuesta de `disponibilidad`.
-- Avisos: sin `RESEND_API_KEY` solo se registra y la reserva se crea igual; un envío real a la bandeja del bar; push real a Chrome; suscripción caducada (410) → se borra; comentario con `<script>` → llega escapado; textos en hora de Madrid.
-
-### En remoto (cada paso con tu OK)
-1. `npx supabase link --project-ref <ref>` → `npx supabase db push --dry-run` → te enseño qué se aplica.
-2. `npx supabase db push`.
-3. Secretos (los metes tú) → `npx supabase functions deploy disponibilidad crear-reserva`.
-4. Pruebas de humo: `disponibilidad` responde; `crear-reserva` con un token falso → 403; las tablas cerradas con la clave publishable; el advisor de seguridad sin avisos.
+1. `npx supabase link --project-ref <ref>`. Te pedirá la contraseña de la base de datos; la escribes tú. Compruebo que el Postgres remoto es la versión 17, como en local.
+2. `npx supabase migration list` y **`npx supabase db push --dry-run`** → te enseño exactamente qué se va a aplicar (las 2 migraciones) y paro.
+3. Con tu OK: `npx supabase db push`.
+4. Comprobaciones en remoto:
+   - el advisor de seguridad de Supabase, sin avisos;
+   - el trabajo `mantenimiento-rgpd` está en `cron.job`;
+   - con la clave publishable, las 5 tablas y las 2 funciones RPC → 401.
+5. Marcar al dueño: te paso el SQL y lo ejecutas tú en el SQL Editor, o lo ejecuto yo con tu OK:
+   `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"rol":"dueno"}' where email = 'barextremadura.monesterio@gmail.com';`
+6. Tú metes los secretos (paso manual 7).
+7. Con tu OK: `npx supabase functions deploy disponibilidad crear-reserva`.
+8. Pruebas de humo contra el remoto:
+   - `disponibilidad?fecha=<sábado>` → las horas provisionales;
+   - `crear-reserva` con el token de prueba → **403** (el secreto real rechaza los tokens de prueba: confirma que en producción no se aceptan);
+   - en los logs, de qué cabecera sale la IP (`ip_fuente`);
+   - las cabeceras CORS con el origen de producción y con uno ajeno;
+   - un push real desde la función desplegada.
+9. Pongo `SUPABASE_URL` en `wrangler.jsonc` (keepalive), en esta rama.
+10. El flujo completo (Turnstile real → reserva → email en la bandeja del bar → push en tu móvil) se prueba en la fase 3 con el formulario en producción.
 
 ## 7. Orden de trabajo
 
-1. ✅ Plan aprobado y decisiones.
-2. ✅ CLI (`supabase@3.4.0` como dependencia de desarrollo), `supabase init` (`config.jsonc`: `project_id`, registro desactivado, sin seed).
-3. ✅ Migraciones + tests pgTAP + concurrencia, en local.
-4. ⏳ Spike de Web Push → te digo qué librería.
-5. ⏳ Edge Functions + tests de integración.
-6. ⏳ Keepalive en el Worker.
-7. ✅ PRODUCT.md, AGENTS.md y README actualizados con lo decidido (se volverán a tocar con las funciones).
-8. ⏳ Revisas el diff → commit. Después, con tu OK: pasos manuales 3–9 y despliegue en remoto.
+1. ✅ Plan y decisiones.
+2. ✅ CLI, `supabase init` y migraciones con sus tests. Commit `10d6a32`.
+3. ✅ Edge Functions y keepalive, con sus tests.
+4. ✅ Prueba de Web Push en Chrome → `@pushforge/builder` elegida.
+5. ✅ Spike borrado → commit.
+6. ⏳ Pasos manuales (sección 5) y despliegue en remoto (sección 6), cada paso con tu OK.

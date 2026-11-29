@@ -34,6 +34,20 @@ npm run test:concurrencia  # 20 reservas a la vez contra el mismo turno (no se p
 npm run db:stop
 ```
 
+### Edge Functions en local
+
+Antes, copia `supabase/functions/.env.example` a `supabase/functions/.env` y genera unas claves VAPID de prueba (`npx @pushforge/builder vapid`).
+
+```bash
+npm run functions:serve        # disponibilidad y crear-reserva en http://127.0.0.1:54321/functions/v1/
+npm run test:funciones:unidad  # módulos puros de _shared (Node, sin red)
+npm run test:funciones         # integración: HTTP real contra las funciones (con functions:serve en marcha)
+```
+
+`test:funciones` borra las reservas de la base **local**. El caso de Turnstile rechazado necesita servir las funciones con otro secreto: con `TURNSTILE_SECRET_KEY` de prueba `2x…` (o sin `TURNSTILE_PERMITIR_PRUEBA`), y entonces `node --test supabase/functions/tests/turnstile-rechazo.test.mjs`.
+
+El Kong local de Supabase responde él mismo a los preflight de CORS con `*`; las cabeceras CORS de las funciones solo se pueden comprobar en remoto.
+
 Nada se aplica al proyecto remoto sin revisión (ver AGENTS.md).
 
 ## Estructura
@@ -48,5 +62,6 @@ src/media/manifest.json  tamaños de cada imagen (lo genera npm run media)
 supabase/config.jsonc    configuración de Supabase (local)
 supabase/migrations/     migraciones SQL
 supabase/tests/          tests de base de datos (pgTAP)
+supabase/functions/      Edge Functions (Deno): disponibilidad, crear-reserva, _shared/ y tests/
 material/                originales de fotos y vídeos (no se sube al repo)
 ```
