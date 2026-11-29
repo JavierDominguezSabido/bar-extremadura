@@ -24,8 +24,7 @@
     "crons": ["0 7 * * *"]
   },
   "vars": {
-    // URL pública del proyecto de Supabase (no es secreta). Se rellena al
-    // desplegar el backend: https://<ref>.supabase.co
-    "SUPABASE_URL": ""
+    // URL pública del proyecto de Supabase (no es secreta).
+    "SUPABASE_URL": "https://woiizgaiihfbgdgjtwsi.supabase.co"
   }
 }

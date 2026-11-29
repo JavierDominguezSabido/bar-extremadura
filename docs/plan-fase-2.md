@@ -1,13 +1,15 @@
 # Plan · Fase 2 — base de datos y Edge Functions de reservas
 
 > **Estado (29/11/2026):**
-> - ✅ Migraciones y tests de base de datos (159 pgTAP + concurrencia). Commit `10d6a32`, subido.
-> - ✅ Edge Functions `disponibilidad` y `crear-reserva` en local, con 10 tests unitarios, 36 de integración y 2 escenarios de Turnstile rechazado.
-> - ✅ Keepalive diario en el Worker (probado en local con `wrangler dev --test-scheduled`).
+> - ✅ Migraciones y tests de base de datos (210 pgTAP + concurrencia).
+> - ✅ Edge Functions `disponibilidad` y `crear-reserva`, con 10 tests unitarios, 36 de integración y 2 escenarios de Turnstile rechazado.
+> - ✅ Keepalive diario en el Worker (probado con `wrangler dev --test-scheduled` contra producción).
 > - ✅ Web Push: **`@pushforge/builder` elegida**. Probada desde el runtime de Supabase hasta Chrome: 201, notificación recibida, y 410 al darse de baja. Firefox no se ha probado (Javi no lo usa); el iPhone, en la fase 4.
-> - **Nada aplicado en remoto.**
+> - ✅ **Desplegado en producción** (sección 6): 3 migraciones, dueño marcado, 10 secretos y las 2 funciones. Las pruebas de humo pasan.
 >
 > Datos: producción = `https://bar-extremadura.barextremadura-monesterio.workers.dev`; el dueño entra al panel con `barextremadura.monesterio@gmail.com`.
+> Supabase: proyecto `woiizgaiihfbgdgjtwsi` (eu-west-1, Postgres 17.12.0.002, igual que en local). Site key de Turnstile (pública, para la fase 3): `0x4AAAAAAGYN1fxIsOZoPPoq`.
+> Clave VAPID pública de producción (para el panel en la fase 4): `BBoFBlkEtwdo6DLlc1NOaA2IF2zte794SwRXoMyUhDDieKHve3HLL-6Hiwf_Jup8ye9pvXQ7faDlS0RSAhLQdAc`.
 
 ## Decisiones (Javi, 29/11/2026)
 
@@ -37,6 +39,9 @@ Cómo se aplican:
 |---|---|
 | [`20261129100000_reservas.sql`](../supabase/migrations/20261129100000_reservas.sql) | Tablas, `CHECK`, índices, datos iniciales, permisos, RLS, `disponibilidad()` y `crear_reserva()`. |
 | [`20261129100100_mantenimiento_rgpd.sql`](../supabase/migrations/20261129100100_mantenimiento_rgpd.sql) | `private.mantenimiento_rgpd()` + `pg_cron` diario a las 03:30 UTC. |
+| [`20261129120000_permisos_service_role.sql`](../supabase/migrations/20261129120000_permisos_service_role.sql) | Permisos explícitos para `service_role`: CRUD en las 5 tablas, secuencias y EXECUTE en las 2 funciones. Nada para `anon` ni `authenticated`. |
+
+**Lección (29/11/2026):** los proyectos nuevos de Supabase en la nube no dan permisos automáticos a los roles de la API sobre las tablas nuevas, y el stack local sí los daba. Por eso en producción las funciones fallaban con `permission denied for table turnos`, mientras que en local todo pasaba. Desde entonces el local tiene `"auto_expose_new_tables": false` (como la nube) y [`05_permisos.test.sql`](../supabase/tests/database/05_permisos.test.sql) comprueba los permisos exactos de cada rol. **Cada tabla nueva necesita sus `GRANT` explícitos.**
 
 Lo esencial: hora de pared de Madrid; dueño = `app_metadata.rol = 'dueno'`; el anónimo no tiene ningún permiso; `disponibilidad()` y `crear_reserva()` solo las puede ejecutar la `service_role`.
 
@@ -131,33 +136,46 @@ Producción: `https://bar-extremadura.barextremadura-monesterio.workers.dev`. Du
    Después ejecuta `npx supabase secrets set --env-file supabase/.env.produccion`, comprueba con `npx supabase secrets list` (solo enseña los nombres) y **borra el archivo**.
    **No** pongas `TURNSTILE_PERMITIR_PRUEBA` ni `RESEND_API_URL`: son solo para local.
 
-## 6. Plan para el remoto (cada paso con tu OK)
+## 6. Despliegue en remoto ✅ (29/11/2026)
 
-1. `npx supabase link --project-ref <ref>`. Te pedirá la contraseña de la base de datos; la escribes tú. Compruebo que el Postgres remoto es la versión 17, como en local.
-2. `npx supabase migration list` y **`npx supabase db push --dry-run`** → te enseño exactamente qué se va a aplicar (las 2 migraciones) y paro.
-3. Con tu OK: `npx supabase db push`.
-4. Comprobaciones en remoto:
-   - el advisor de seguridad de Supabase, sin avisos;
-   - el trabajo `mantenimiento-rgpd` está en `cron.job`;
-   - con la clave publishable, las 5 tablas y las 2 funciones RPC → 401.
-5. Marcar al dueño: te paso el SQL y lo ejecutas tú en el SQL Editor, o lo ejecuto yo con tu OK:
-   `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"rol":"dueno"}' where email = 'barextremadura.monesterio@gmail.com';`
-6. Tú metes los secretos (paso manual 7).
-7. Con tu OK: `npx supabase functions deploy disponibilidad crear-reserva`.
-8. Pruebas de humo contra el remoto:
-   - `disponibilidad?fecha=<sábado>` → las horas provisionales;
-   - `crear-reserva` con el token de prueba → **403** (el secreto real rechaza los tokens de prueba: confirma que en producción no se aceptan);
-   - en los logs, de qué cabecera sale la IP (`ip_fuente`);
-   - las cabeceras CORS con el origen de producción y con uno ajeno;
-   - un push real desde la función desplegada.
-9. Pongo `SUPABASE_URL` en `wrangler.jsonc` (keepalive), en esta rama.
-10. El flujo completo (Turnstile real → reserva → email en la bandeja del bar → push en tu móvil) se prueba en la fase 3 con el formulario en producción.
+Comandos con la CLI 3.4. Ojo: sin `--remote`, `migration list`, `db push`, `db query` y `db advisors` apuntan a la base **local**. Las consultas de solo lectura contra producción necesitan `--read-only`, y los cambios, `--yes`.
+
+1. ✅ `npx supabase link --project-ref woiizgaiihfbgdgjtwsi`. No pidió contraseña: la CLI usa un rol de acceso temporal.
+2. ✅ `migration list --remote` + `db push --remote --dry-run` → 2 migraciones → `db push --remote --yes`.
+3. ✅ Comprobaciones:
+   - `cron.job` activo;
+   - RLS en las 5 tablas;
+   - turnos y ajustes provisionales;
+   - con la clave publishable, 401 (`42501`) en tablas, insert y RPC;
+   - `disable_signup: true`.
+
+   Advisor de seguridad: ningún aviso sobre la base de datos. Solo sale *Leaked Password Protection Disabled* (Auth; función de los planes de pago). Lo damos por bueno: registro cerrado y un único usuario con contraseña fuerte.
+4. ✅ Dueño marcado: `barextremadura.monesterio@gmail.com` → `app_metadata.rol = 'dueno'`.
+5. ✅ 10 secretos (los metió Javi con `secrets set --env-file`; el archivo se borró).
+6. ✅ `functions deploy disponibilidad crear-reserva`: activas, con `verify_jwt: false`.
+7. ⚠️ **Fallo:** `disponibilidad` → 500 por los permisos de `service_role` (ver la lección en la sección 1). Se reprodujo en local con la configuración de la nube, se arregló con la migración `20261129120000` (dry-run y push) y se comprobaron los permisos rol por rol en remoto.
+8. ✅ Pruebas de humo:
+   - `disponibilidad` → 200 (Comida 13:00–15:30 y Cena 20:30–23:00, 6 horas cada una, máximo 10);
+   - el calendario, 26 días abiertos sin martes; fecha imposible → 400; martes → sin turnos;
+   - `crear-reserva` con el token de prueba → **403 `captcha_no_valido`** (Cloudflare: `invalid-input-response`): el secreto real rechaza los tokens de prueba;
+   - origen ajeno → 403; sin token → 400;
+   - CORS: producción y previews sí, origen ajeno no (preflight 403);
+   - `ip_fuente` en el log: **`cf-connecting-ip`** (la pone Cloudflare y el cliente no la puede falsear);
+   - 0 reservas guardadas por las pruebas.
+9. ✅ `SUPABASE_URL` en `wrangler.jsonc`. Keepalive probado contra producción con `wrangler dev --test-scheduled`. El cron empezará a correr cuando esta rama llegue a `main`.
+
+**Pendiente (fases siguientes):**
+- El flujo completo (Turnstile real → reserva → email en la bandeja del bar → push al móvil) se prueba en la fase 3 con el formulario en producción.
+- El push real desde producción, cuando el panel registre el móvil del dueño (fase 4).
+
+**Si `supabase start` falla al descargar `postgrest:v17.1`:** `supabase link` guarda la versión de PostgREST del remoto en `supabase/.temp/rest-version` y esa imagen no está publicada. Borra ese archivo y el local usará la de la CLI.
 
 ## 7. Orden de trabajo
 
 1. ✅ Plan y decisiones.
 2. ✅ CLI, `supabase init` y migraciones con sus tests. Commit `10d6a32`.
-3. ✅ Edge Functions y keepalive, con sus tests.
+3. ✅ Edge Functions y keepalive, con sus tests. Commit `6b92a10`.
 4. ✅ Prueba de Web Push en Chrome → `@pushforge/builder` elegida.
-5. ✅ Spike borrado → commit.
-6. ⏳ Pasos manuales (sección 5) y despliegue en remoto (sección 6), cada paso con tu OK.
+5. ✅ Pasos manuales (sección 5).
+6. ✅ Despliegue en remoto y arreglo de permisos (sección 6).
+7. ⏳ Merge a `main` (lo hace Javi). Con eso se activa el cron del keepalive.

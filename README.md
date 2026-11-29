@@ -29,7 +29,7 @@ Requiere Docker Desktop abierto. La CLI va como dependencia de desarrollo (`npx 
 ```bash
 npm run db:start           # levanta Supabase local (Postgres, Auth, API, Studio en http://127.0.0.1:54323)
 npm run db:reset           # rehace la base local desde las migraciones
-npm run db:test            # tests de base de datos (pgTAP, supabase/tests/)
+npm run db:test            # tests de base de datos (pgTAP, supabase/tests/), con permisos como en la nube
 npm run test:concurrencia  # 20 reservas a la vez contra el mismo turno (no se pasa del aforo)
 npm run db:stop
 ```
@@ -48,7 +48,11 @@ npm run test:funciones         # integración: HTTP real contra las funciones (c
 
 El Kong local de Supabase responde él mismo a los preflight de CORS con `*`; las cabeceras CORS de las funciones solo se pueden comprobar en remoto.
 
-Nada se aplica al proyecto remoto sin revisión (ver AGENTS.md).
+El local tiene `"auto_expose_new_tables": false`, igual que la nube: cada tabla nueva necesita sus `GRANT` explícitos (también para `service_role`).
+
+Si `supabase start` falla al descargar `postgrest:v17.1` después de un `supabase link`, borra `supabase/.temp/rest-version`.
+
+Nada se aplica al proyecto remoto sin revisión (ver AGENTS.md). Con la CLI 3.x, los comandos contra el remoto llevan `--remote` (si no, apuntan a la base local).
 
 ## Estructura
 
