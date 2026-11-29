@@ -24,7 +24,8 @@ Web del Bar Extremadura (Paseo de Extremadura, 109, 06260 Monesterio, Badajoz): 
 ## Forma de trabajar (obligatorio)
 - Una rama por tarea, creada desde `main` actualizado. Nada de commit/push/merge hasta que Javi lo apruebe. Borrar las ramas ya fusionadas.
 - Base de datos y funciones nuevas: primero el plan (y la migración SQL), Javi lo revisa, y después el código. Nunca cambiar producción sin aprobación.
-- Las migraciones van en `supabase/migrations/` y se aplican con la CLI.
+- Las migraciones van en `supabase/migrations/` y se aplican con la CLI (`npx supabase`, fijada en `package.json`).
+- Antes de cualquier cambio en remoto, se prueba en local (Docker Desktop + `npm run db:start`): `npm run db:test` y `npm run test:concurrencia` tienen que pasar.
 - Después de desplegar, Javi lo prueba en su móvil real.
 - Si un documento (PRODUCT.md, DESIGN.md, AGENTS.md) se queda desactualizado, se actualiza en la misma rama.
 
