@@ -23,8 +23,8 @@
   --anulada-texto: #5e4f3b;
   --peligro: #a3261b;
   --peligro-fondo: #fbe9e6;
-  --info-fondo: #e3ebf7;
-  --info-texto: #23406d;
+  --info-fondo: #ebe1c9;     /* avisos informativos: crema más tostado, sin salir de la marca */
+  --info-texto: #2b2118;
   --destacada: #ffe7a3;
   --sombra: 0 1px 0 rgb(43 33 24 / 0.08);
   color-scheme: light;
@@ -50,8 +50,8 @@
     --anulada-texto: #b8ab94;
     --peligro: #ff9b8f;
     --peligro-fondo: #3d1713;
-    --info-fondo: #1c2638;
-    --info-texto: #c2d4f5;
+    --info-fondo: #262019;
+    --info-texto: #efe6d3;
     --destacada: #5c4410;
     --sombra: none;
     color-scheme: dark;
@@ -124,7 +124,7 @@
 
 /* ---------------- Avisos (bandas) ---------------- */
 .pnl-aviso { border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--linea); background: var(--superficie); }
-.pnl-aviso-info { background: var(--info-fondo); color: var(--info-texto); border-color: transparent; }
+.pnl-aviso-info { background: var(--info-fondo); color: var(--info-texto); border-color: transparent; border-left: 4px solid var(--marca); }
 .pnl-aviso-atencion { background: var(--pendiente-fondo); color: var(--pendiente-texto); border-color: var(--pendiente-borde); border-left-width: 6px; }
 .pnl-aviso-peligro { background: var(--peligro-fondo); color: var(--peligro); border-color: var(--peligro); }
 .pnl-aviso ul { margin: 6px 0 0; padding-left: 20px; }
@@ -134,14 +134,15 @@
 .pnl-seccion h2 { margin: 0; }
 .pnl-tarjeta {
   background: var(--superficie); border: 1px solid var(--linea); border-radius: 6px;
-  padding: 14px; margin: 0 0 10px; box-shadow: var(--sombra); scroll-margin-top: 140px;
+  padding: 14px; margin: 0 0 12px; scroll-margin-top: 140px; overflow: hidden;
   transition: background-color 0.6s;
 }
-/* La pendiente salta a la vista: borde mostaza grueso a la izquierda */
-.pnl-tarjeta-pendiente { border: 2px solid var(--pendiente-borde); border-left-width: 8px; background: var(--pendiente-fondo); }
+/* La pendiente salta a la vista con una franja mostaza a la izquierda y su etiqueta */
+.pnl-tarjeta-pendiente { border-left: 6px solid var(--pendiente-borde); }
 .pnl-tarjeta-anulada { color: var(--anulada-texto); }
 .pnl-tarjeta-destacada { background: var(--destacada); }
 .pnl-tarjeta-cab { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.pnl-nombre-fila { display: flex; align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
 .pnl-hora { font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .pnl-personas { font-size: 1.35rem; font-weight: 600; }
 .pnl-nombre { font-size: 1.15rem; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
@@ -151,7 +152,26 @@
 .pnl-etiqueta-pendiente { color: var(--pendiente-texto); border-width: 2px; }
 .pnl-etiqueta-confirmada { color: var(--confirmada-texto); background: var(--confirmada-fondo); border-color: transparent; }
 .pnl-etiqueta-anulada { color: var(--anulada-texto); }
-.pnl-meta { font-size: 0.9rem; color: var(--suave); margin-top: 4px; }
+.pnl-meta { font-size: 0.9rem; color: var(--suave); margin-top: 4px; overflow-wrap: anywhere; }
+
+/* Decidir una pendiente: Rechazar | Confirmar (el principal, más ancho) */
+.pnl-decidir { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 14px; }
+/* Llamar, WhatsApp, Cambiar, Cancelar: fila de iconos con texto, sin cajas */
+.pnl-herramientas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 12px -14px -14px; border-top: 1px solid var(--linea); }
+.pnl-herramienta {
+  appearance: none; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 60px; padding: 6px 2px; border: 0; background: transparent; color: var(--texto); text-decoration: none;
+  touch-action: manipulation;
+}
+.pnl .pnl-herramienta { color: var(--texto); text-decoration: none; }
+.pnl .pnl-herramienta-peligro { color: var(--peligro); }
+.pnl-herramienta + .pnl-herramienta { border-left: 1px solid var(--linea); }
+.pnl-herramienta:focus-visible { outline-offset: -3px; }
+
+/* Pendientes en otros días: una línea con botones redondos */
+.pnl-otros-dias { display: grid; gap: 6px; margin: 4px 0 14px; font-size: 0.95rem; }
+.pnl-btn-chip { min-height: 44px; padding: 6px 14px; border-width: 1px; border-color: var(--linea); border-radius: 999px; font-size: 0.95rem; }
 .pnl-vacio { color: var(--suave); padding: 8px 0 4px; }
 .pnl-resumen-turno { font-weight: 600; color: var(--suave); font-variant-numeric: tabular-nums; }
 .pnl-lleno { color: var(--peligro); }

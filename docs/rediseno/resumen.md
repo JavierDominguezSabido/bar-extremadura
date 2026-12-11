@@ -63,6 +63,8 @@ Javi vio la versión publicada y pidió dos cambios:
 
 - **Revisión de UI de la versión oscura** (`ui-review` en producción, 375/768/1440 px y teclado): contraste de 8:1 a 15:1 y foco visible. Se arreglaron dos cosas: el 404 en ordenador era una franja crema con blanco a los lados, y en tableta la foto de la portada dejaba "Reservar mesa" debajo de la barra (ahora mide `min(50vw, 40svh)`). Queda sin tocar, por gusto: en ordenador grande el logotipo de la cabecera y el del pie no están alineados.
 
+- **Limpieza del panel (petición de Javi: "súper fácil de entender y manejar, súper clean").** Cada tarjeta tenía 5 botones del mismo peso; ahora solo Rechazar | Confirmar van en grande y el resto (Llamar, WhatsApp, Cambiar, Cancelar/Recuperar) en una fila de iconos con texto al pie. La pendiente pierde el fondo amarillo y se queda con la franja mostaza; la etiqueta de estado va junto al nombre; flechas de trazo para el día; "pendientes en otros días" en botones redondos; el aviso azul de Avisos pasa a crema con filete mostaza. Lo que hace cada botón no cambia. Capturas: `despues/panel-movil.jpg` y `panel-movil-oscuro.jpg`.
+
 ## Qué no he podido hacer
 - **Ver la web en un móvil de verdad** (sol, 4G flojo, iPhone y Android): las capturas son de Chrome con la pantalla del móvil simulada.
 - **Probar el email nuevo en Gmail real:** se renderizó en el navegador. El primer email de una reserva real (o una de prueba tuya) es la prueba de verdad.

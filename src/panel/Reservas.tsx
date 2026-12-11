@@ -182,12 +182,12 @@ export function Reservas() {
     <>
       <header className="pnl-cab">
         <div className="pnl-cab-fila">
-          <button type="button" className="pnl-btn pnl-btn-icono" aria-label="Día anterior" onClick={() => irA(masDias(fecha, -1))}>◀</button>
+          <button type="button" className="pnl-btn pnl-btn-icono pnl-btn-fantasma" aria-label="Día anterior" onClick={() => irA(masDias(fecha, -1))}><Icono nombre="anterior" /></button>
           <div className="pnl-cab-dia">
             <strong>{nombreDia(fecha, hoy)}</strong>
             <span>{fechaCorta(fecha)}</span>
           </div>
-          <button type="button" className="pnl-btn pnl-btn-icono" aria-label="Día siguiente" onClick={() => irA(masDias(fecha, 1))}>▶</button>
+          <button type="button" className="pnl-btn pnl-btn-icono pnl-btn-fantasma" aria-label="Día siguiente" onClick={() => irA(masDias(fecha, 1))}><Icono nombre="siguiente" /></button>
         </div>
         <div className="pnl-estado-conexion">
           {fecha !== hoy && <button type="button" className="pnl-btn pnl-btn-fantasma" style={{ minHeight: 36 }} onClick={() => irA(hoy)}>Volver a hoy</button>}
@@ -215,12 +215,12 @@ export function Reservas() {
         {datos && dia && (
           <>
             {otrosDias.length > 0 && (
-              <div className="pnl-aviso pnl-aviso-atencion">
-                <strong>Pendientes en otros días:</strong>
-                <div className="pnl-fila-botones" style={{ marginTop: 8 }}>
+              <div className="pnl-otros-dias">
+                <span className="pnl-suave">Pendientes en otros días</span>
+                <div className="pnl-fila-botones">
                   {otrosDias.map(([f, n]) => (
-                    <button key={f} type="button" className="pnl-btn" onClick={() => irA(f)}>
-                      {nombreDia(f, hoy)} {fechaCorta(f)} · {n}
+                    <button key={f} type="button" className="pnl-btn pnl-btn-chip" onClick={() => irA(f)}>
+                      {nombreDia(f, hoy)} {fechaCorta(f)} <span className="pnl-nav-numero">{n}</span>
                     </button>
                   ))}
                 </div>
@@ -436,32 +436,36 @@ function TarjetaReserva({ r, pasado, editable, destacada, turnosPorId, ocupado, 
       <div className="pnl-tarjeta-cab">
         <span className="pnl-hora">{hhmm(r.hora)}</span>
         <span className="pnl-personas">{r.personas} {r.personas === 1 ? "persona" : "personas"}</span>
-        <span className={`pnl-etiqueta pnl-etiqueta-${anulada ? "anulada" : r.estado}`}>{etiqueta}</span>
-        {r.origen === "telefono" && <span className="pnl-etiqueta">Teléfono</span>}
       </div>
-      <div className="pnl-nombre">{r.nombre}</div>
-      <div className="pnl-tel">{telefonoLegible(r.telefono)}{r.email ? ` · ${r.email}` : ""}</div>
+      <div className="pnl-nombre-fila">
+        <span className="pnl-nombre">{r.nombre}</span>
+        <span className={`pnl-etiqueta pnl-etiqueta-${anulada ? "anulada" : r.estado}`}>{etiqueta}</span>
+      </div>
+      <div className="pnl-meta">
+        <span className="pnl-tel">{telefonoLegible(r.telefono)}</span>{r.email ? ` · ${r.email}` : ""}
+      </div>
       {r.comentario && <div className="pnl-comentario">{r.comentario}</div>}
       <div className="pnl-meta">
-        {turnosPorId.get(r.turno_id)?.nombre ?? "Turno"} · {r.origen === "web" ? "pedida" : "apuntada"} {haceCuanto(r.created_at)}
+        {turnosPorId.get(r.turno_id)?.nombre ?? "Turno"} · {r.origen === "web" ? "pedida por la web" : "apuntada por teléfono"} {haceCuanto(r.created_at)}
       </div>
 
-      <div className="pnl-acciones">
-        {!pasado && r.estado === "pendiente" && (
+      {/* Lo que hay que decidir, en grande; lo demás, en una fila tranquila de iconos con texto */}
+      {!pasado && r.estado === "pendiente" && (
+        <div className="pnl-decidir">
+          <button type="button" className="pnl-btn pnl-btn-peligro pnl-btn-grande" onClick={() => onAccion({ r, tipo: "rechazar" })}>Rechazar</button>
           <button type="button" className="pnl-btn pnl-btn-primario pnl-btn-grande" disabled={ocupado} onClick={() => onConfirmar(r)}>Confirmar</button>
-        )}
-        {!pasado && r.estado === "pendiente" && (
-          <button type="button" className="pnl-btn pnl-btn-peligro" onClick={() => onAccion({ r, tipo: "rechazar" })}>Rechazar</button>
-        )}
+        </div>
+      )}
+      <div className="pnl-herramientas">
+        {llamar && <a className="pnl-herramienta" href={llamar}><Icono nombre="llamar" />Llamar</a>}
+        {wa && <a className="pnl-herramienta" href={wa} target="_blank" rel="noopener noreferrer"><Icono nombre="mensaje" />WhatsApp</a>}
+        {editable && !anulada && <button type="button" className="pnl-herramienta" onClick={() => onEditar(r)}><Icono nombre="cambiar" />Cambiar</button>}
         {!pasado && r.estado === "confirmada" && (
-          <button type="button" className="pnl-btn pnl-btn-peligro" onClick={() => onAccion({ r, tipo: "cancelar" })}>Cancelar</button>
+          <button type="button" className="pnl-herramienta pnl-herramienta-peligro" onClick={() => onAccion({ r, tipo: "cancelar" })}><Icono nombre="anular" />Cancelar</button>
         )}
         {!pasado && anulada && (
-          <button type="button" className="pnl-btn" onClick={() => onAccion({ r, tipo: "recuperar" })}>Recuperar</button>
+          <button type="button" className="pnl-herramienta" onClick={() => onAccion({ r, tipo: "recuperar" })}><Icono nombre="recuperar" />Recuperar</button>
         )}
-        {editable && !anulada && <button type="button" className="pnl-btn" onClick={() => onEditar(r)}>Cambiar</button>}
-        {llamar && <a className="pnl-btn" href={llamar}><Icono nombre="llamar" /> Llamar</a>}
-        {wa && <a className="pnl-btn" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
       </div>
       {!wa && <p className="pnl-meta">Este teléfono no sirve para WhatsApp.</p>}
     </article>
