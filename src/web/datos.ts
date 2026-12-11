@@ -35,7 +35,6 @@ export const PLATOS: { nombre: string; texto: string; foto?: string }[] = [
   { nombre: "Chipirones y chocos", texto: "A la plancha o fritos, para compartir.", foto: "platos/chipirones" },
   { nombre: "Ensaladilla de gambas", texto: "Fresquita, la de toda la vida.", foto: "platos/ensaladilla" },
   { nombre: "Serranito", texto: "Lomo, jamón y pimiento en pan tierno. Ideal si vas de camino.", foto: "platos/serranito" },
-  { nombre: "Postres caseros", texto: "Piña con crema catalana, churros y granizado de limón.", foto: "platos/postres" },
 ];
 
 // Titular del negocio para el aviso legal y la privacidad.

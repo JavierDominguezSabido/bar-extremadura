@@ -81,16 +81,16 @@ La definición exacta está en `supabase/migrations/` (esto es el resumen). Día
 
 ## Fases
 0. ✅ Cuentas con el email del bar: Cloudflare (Workers + Turnstile), Supabase y Resend. El repo va en el GitHub de Javi (sirve para su portfolio). Repo base con Next.js estático desplegado en Cloudflare.
-1. ✅ (provisional) Diseño: Javi pidió no esperar a las fotos ni a elegir entre 3 direcciones. Hay **una** dirección implementada (ver DESIGN.md) que funciona sin fotos y las coloca solas cuando se generan con `npm run media`. Pendiente: fotos y vídeo reales, y el paso de tipografía.
+1. ✅ Diseño: Javi pidió no elegir entre 3 direcciones. Hay **una** dirección implementada (ver DESIGN.md), ya con fotos y vídeo sacados del material real. Pendiente: fotos de más platos y el paso de tipografía.
 2. ✅ Base de datos + Edge Functions de reservas.
 3. ✅ Formulario de reserva público (`/reservar/`).
 4. ✅ Panel del dueño + PWA + Web Push + email. Pendiente: la prueba en el móvil de Javi (docs/plan-fase-4.md, 6.4).
 5. ✅ Textos legales (`/privacidad/`, `/aviso-legal/`), SEO local (título, descripción, datos estructurados `Restaurant`), `robots.txt` y `sitemap.xml`.
-   - **Al lanzar** (cuando estén las fotos y el nombre/NIF del titular en `TITULAR` de `src/web/datos.ts`): quitar el `robots: { index: false, follow: false }` de `src/app/layout.tsx` y cambiar el botón "Reservar una mesa" de Google Maps (Google Business Profile → Reservas) para que apunte a `/reservar/`.
+   - **Al lanzar** (cuando esté el nombre/NIF del titular en `TITULAR` de `src/web/datos.ts`): quitar el `robots: { index: false, follow: false }` de `src/app/layout.tsx` y cambiar el botón "Reservar una mesa" de Google Maps (Google Business Profile → Reservas) para que apunte a `/reservar/`.
 
 ## Pendiente del dueño
 - Horario completo y turnos (se pueden configurar después desde el panel).
 - Carta con precios.
 - Si su móvil es iPhone o Android (solo cambia las instrucciones de instalación).
 - Datos del titular para el aviso legal.
-- Material audiovisual (lo aporta el amigo de Javi).
+- Más material audiovisual: hay salón y postres; faltan platos (jamón cortado, carrilladas, presa, pulpo…) y la fachada.

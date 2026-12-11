@@ -1,1 +1,146 @@
-{}
+{
+  "platos/jamon": {
+    "src": "/media/platos/jamon",
+    "origen": "platos/jamon.jpg",
+    "ancho": 2400,
+    "alto": 1800,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2400
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011767008.5251,
+    "bytes": 341923
+  },
+  "portada": {
+    "src": "/media/portada",
+    "origen": "portada.jpg",
+    "ancho": 3840,
+    "alto": 2160,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2400
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011754614.5056,
+    "bytes": 844233
+  },
+  "postres/brownie": {
+    "src": "/media/postres/brownie",
+    "origen": "postres/brownie.jpg",
+    "ancho": 2144,
+    "alto": 1608,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2144
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011757735.2053,
+    "bytes": 203215
+  },
+  "postres/canela": {
+    "src": "/media/postres/canela",
+    "origen": "postres/canela.jpg",
+    "ancho": 2144,
+    "alto": 1608,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2144
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011758072.3167,
+    "bytes": 234629
+  },
+  "postres/mousse": {
+    "src": "/media/postres/mousse",
+    "origen": "postres/mousse.jpg",
+    "ancho": 2160,
+    "alto": 2152,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2160
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011758769.3716,
+    "bytes": 223011
+  },
+  "postres/pina": {
+    "src": "/media/postres/pina",
+    "origen": "postres/pina.jpg",
+    "ancho": 2144,
+    "alto": 1608,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2144
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011757104.6907,
+    "bytes": 248238
+  },
+  "salon/comedor": {
+    "src": "/media/salon/comedor",
+    "origen": "salon/comedor.jpg",
+    "ancho": 2880,
+    "alto": 2160,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2400
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011755052.1392,
+    "bytes": 643949
+  },
+  "salon/mesa": {
+    "src": "/media/salon/mesa",
+    "origen": "salon/mesa.jpg",
+    "ancho": 2880,
+    "alto": 2160,
+    "anchos": [
+      480,
+      960,
+      1600,
+      2400
+    ],
+    "formatos": [
+      "avif",
+      "webp"
+    ],
+    "mtimeMs": 1797011755875.0183,
+    "bytes": 436747
+  }
+}

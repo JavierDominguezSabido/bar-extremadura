@@ -16,9 +16,10 @@ export const metadata: Metadata = {
     siteName: "Bar Extremadura",
     title: "Bar Extremadura · Monesterio",
     description: "Cocina extremeña y jamón de Monesterio. Reserva mesa online.",
+    images: [{ url: "/media/portada-1600.webp", width: 1600, height: 900, alt: "Comedor del Bar Extremadura" }],
   },
   formatDetection: { telephone: false },
-  // Hasta el lanzamiento (fotos reales y datos del titular en el aviso legal),
+  // Hasta el lanzamiento (datos del titular en el aviso legal),
   // que Google no la indexe. Al lanzar: quitar esta línea.
   robots: { index: false, follow: false },
 };
