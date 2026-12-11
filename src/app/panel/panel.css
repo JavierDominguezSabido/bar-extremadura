@@ -1,0 +1,224 @@
+/* Panel del dueño. Colores NEUTROS y provisionales (la marca se decide en la
+   fase 1): todo sale de estas variables. Claridad ante todo: texto grande,
+   botones de 48–56 px, contraste alto (se usa al sol), estados con texto y
+   no solo con color. Solo afecta a /panel (este CSS lo carga su layout). */
+
+.pnl {
+  --fondo: #f3f3f1;
+  --superficie: #ffffff;
+  --texto: #111111;
+  --suave: #454545;
+  --borde: #bdbdb8;
+  --primario: #111111;
+  --primario-texto: #ffffff;
+  --foco: #1a56db;
+  --pendiente-fondo: #fff1cc;
+  --pendiente-borde: #a86400;
+  --pendiente-texto: #6b3d00;
+  --confirmada-fondo: #e3f3e8;
+  --confirmada-texto: #17592f;
+  --anulada-texto: #5c5c5c;
+  --peligro: #b3261e;
+  --peligro-fondo: #fdecea;
+  --info-fondo: #e8eefc;
+  --info-texto: #1b3a8a;
+  --destacada: #ffe27a;
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.08);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pnl {
+    --fondo: #121212;
+    --superficie: #1d1d1d;
+    --texto: #f3f3f3;
+    --suave: #bdbdbd;
+    --borde: #4a4a4a;
+    --primario: #f3f3f3;
+    --primario-texto: #111111;
+    --foco: #8ab4ff;
+    --pendiente-fondo: #3a2a00;
+    --pendiente-borde: #e5a93b;
+    --pendiente-texto: #ffd98a;
+    --confirmada-fondo: #10301c;
+    --confirmada-texto: #8fe0a9;
+    --anulada-texto: #a8a8a8;
+    --peligro: #ff8a80;
+    --peligro-fondo: #3b1512;
+    --info-fondo: #16244a;
+    --info-texto: #b9ccff;
+    --destacada: #5c4b00;
+    --sombra: none;
+    color-scheme: dark;
+  }
+}
+
+.pnl, .pnl * { box-sizing: border-box; }
+
+.pnl {
+  min-height: 100dvh;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+.pnl h1 { font-size: 1.5rem; margin: 0; }
+.pnl h2 { font-size: 1.2rem; margin: 0 0 8px; }
+.pnl h3 { font-size: 1.05rem; margin: 0; }
+.pnl p { margin: 0 0 8px; }
+.pnl a:not(.pnl-btn) { color: inherit; }
+.pnl :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+.pnl-contenido { max-width: 640px; margin: 0 auto; padding: 12px 16px; }
+/* Espacio para que el botón flotante "+ Nueva reserva" no tape la última tarjeta */
+.pnl-contenido-con-flotante { padding-bottom: 88px; }
+.pnl-pantalla-centrada { min-height: 80dvh; display: grid; place-items: center; padding: 16px; }
+.pnl-caja { width: 100%; max-width: 420px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; }
+.pnl-suave { color: var(--suave); }
+.pnl-num { font-variant-numeric: tabular-nums; }
+.pnl-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------------- Cabecera de Reservas (fija) ---------------- */
+.pnl-cab {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--superficie); border-bottom: 1px solid var(--borde);
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+}
+.pnl-cab-fila { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+.pnl-cab-dia { flex: 1; text-align: center; min-width: 0; }
+.pnl-cab-dia strong { display: block; font-size: 1.35rem; }
+.pnl-cab-dia span { color: var(--suave); }
+.pnl-estado-conexion { max-width: 640px; margin: 4px auto 0; font-size: 0.85rem; color: var(--suave); display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.pnl-estado-conexion .pnl-desconectado { color: var(--pendiente-texto); font-weight: 600; }
+
+/* ---------------- Botones ---------------- */
+.pnl-btn {
+  appearance: none; font: inherit; font-weight: 600; cursor: pointer;
+  min-height: 48px; padding: 10px 16px; border-radius: 10px;
+  border: 2px solid var(--texto); background: var(--superficie); color: var(--texto);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  text-decoration: none; text-align: center; touch-action: manipulation;
+}
+.pnl-btn:disabled { opacity: 0.5; cursor: default; }
+.pnl-btn-primario { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+.pnl-btn-peligro { color: var(--peligro); border-color: var(--peligro); }
+.pnl-btn-peligro.pnl-btn-lleno { background: var(--peligro); color: #fff; }
+.pnl-btn-fantasma { border-color: transparent; background: transparent; }
+.pnl-btn-grande { min-height: 56px; font-size: 1.1rem; }
+.pnl-btn-ancho { width: 100%; }
+.pnl-btn-icono { min-width: 48px; padding: 8px; font-size: 1.4rem; }
+.pnl-acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+.pnl-acciones .pnl-btn-primario { grid-column: 1 / -1; }
+.pnl-fila-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------------- Avisos (bandas) ---------------- */
+.pnl-aviso { border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--borde); background: var(--superficie); }
+.pnl-aviso-info { background: var(--info-fondo); color: var(--info-texto); border-color: transparent; }
+.pnl-aviso-atencion { background: var(--pendiente-fondo); color: var(--pendiente-texto); border-color: var(--pendiente-borde); }
+.pnl-aviso-peligro { background: var(--peligro-fondo); color: var(--peligro); border-color: var(--peligro); }
+.pnl-aviso ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* ---------------- Tarjetas de reserva ---------------- */
+.pnl-seccion { margin: 20px 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pnl-seccion h2 { margin: 0; }
+.pnl-tarjeta {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+  padding: 14px; margin: 0 0 10px; box-shadow: var(--sombra); scroll-margin-top: 140px;
+  transition: background-color 0.6s;
+}
+.pnl-tarjeta-pendiente { border: 2px solid var(--pendiente-borde); background: var(--pendiente-fondo); }
+.pnl-tarjeta-anulada { color: var(--anulada-texto); }
+.pnl-tarjeta-destacada { background: var(--destacada); }
+.pnl-tarjeta-cab { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.pnl-hora { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pnl-personas { font-size: 1.3rem; font-weight: 700; }
+.pnl-nombre { font-size: 1.15rem; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.pnl-tel { font-variant-numeric: tabular-nums; }
+.pnl-comentario { margin-top: 8px; padding: 8px 10px; border-left: 4px solid var(--texto); background: var(--fondo); border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pnl-etiqueta { display: inline-block; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.pnl-etiqueta-pendiente { color: var(--pendiente-texto); }
+.pnl-etiqueta-confirmada { color: var(--confirmada-texto); background: var(--confirmada-fondo); border-color: transparent; }
+.pnl-etiqueta-anulada { color: var(--anulada-texto); }
+.pnl-meta { font-size: 0.9rem; color: var(--suave); margin-top: 4px; }
+.pnl-vacio { color: var(--suave); padding: 8px 0 4px; }
+.pnl-resumen-turno { font-weight: 600; color: var(--suave); }
+.pnl-lleno { color: var(--peligro); }
+
+/* ---------------- Interruptores / chips ---------------- */
+.pnl-interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.pnl-interruptor:last-child { border-bottom: 0; }
+.pnl-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.pnl-chip {
+  appearance: none; font: inherit; font-weight: 700; min-width: 48px; min-height: 48px; padding: 6px 12px;
+  border-radius: 10px; border: 2px solid var(--borde); background: var(--superficie); color: var(--texto); cursor: pointer;
+}
+.pnl-chip[aria-pressed="true"] { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+
+/* ---------------- Formularios ---------------- */
+.pnl-campo { display: grid; gap: 6px; margin-bottom: 14px; }
+.pnl-campo > span:first-child, .pnl-campo > label { font-weight: 600; }
+.pnl-campo small { color: var(--suave); }
+.pnl input[type="text"], .pnl input[type="tel"], .pnl input[type="email"], .pnl input[type="password"],
+.pnl input[type="number"], .pnl input[type="date"], .pnl input[type="time"], .pnl select, .pnl textarea {
+  font: inherit; font-size: 18px; /* 16 px o más: iOS no hace zoom */
+  width: 100%; min-height: 52px; padding: 10px 12px;
+  border: 2px solid var(--borde); border-radius: 10px; background: var(--superficie); color: var(--texto);
+}
+.pnl textarea { min-height: 96px; resize: vertical; }
+.pnl input:focus, .pnl select:focus, .pnl textarea:focus { border-color: var(--foco); outline: none; }
+.pnl-errores { color: var(--peligro); font-weight: 600; margin: 0 0 12px; padding-left: 20px; }
+.pnl-contador { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; }
+.pnl-contador input { text-align: center; font-size: 1.3rem; font-weight: 700; }
+.pnl-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+
+/* ---------------- Bloques de Ajustes ---------------- */
+.pnl-bloque { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 16px; margin: 0 0 16px; }
+.pnl-bloque > h2 { margin-bottom: 12px; }
+.pnl-lista { list-style: none; margin: 0; padding: 0; }
+.pnl-lista > li { padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.pnl-lista > li:last-child { border-bottom: 0; }
+.pnl-pasos { margin: 8px 0 12px; padding-left: 24px; }
+.pnl-pasos li { margin-bottom: 8px; }
+
+/* ---------------- Hoja inferior (dialog) ---------------- */
+.pnl-hoja {
+  border: 0; padding: 0; margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh;
+  background: var(--superficie); color: var(--texto); border-radius: 16px 16px 0 0;
+}
+.pnl-hoja::backdrop { background: rgb(0 0 0 / 0.55); }
+.pnl-hoja-dentro { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+.pnl-hoja-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+@media (min-width: 700px) {
+  .pnl-hoja { margin: auto; max-width: 600px; border-radius: 16px; }
+}
+
+/* ---------------- Barra inferior ---------------- */
+.pnl-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  background: var(--superficie); border-top: 1px solid var(--borde);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pnl-nav ul { list-style: none; margin: 0 auto; padding: 0; max-width: 640px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.pnl-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; text-decoration: none; font-weight: 600; color: var(--suave); gap: 2px; }
+.pnl-nav a[aria-current="page"] { color: var(--texto); box-shadow: inset 0 3px 0 var(--texto); }
+.pnl-nav-icono { font-size: 1.4rem; line-height: 1; }
+.pnl-nav-numero { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--pendiente-borde); color: #fff; font-size: 0.8rem; margin-left: 4px; }
+
+/* Botón flotante "+ Nueva reserva" */
+.pnl-flotante { position: fixed; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 9; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); border-radius: 999px; padding-inline: 20px; }
+
+/* Mensajes cortos */
+.pnl-toast {
+  position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20;
+  max-width: 600px; margin: 0 auto; padding: 14px 16px; border-radius: 12px;
+  background: var(--texto); color: var(--fondo); font-weight: 600; box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+.pnl-toast-error { background: var(--peligro); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pnl-tarjeta { transition: none; }
+}

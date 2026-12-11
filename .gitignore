@@ -14,6 +14,8 @@ next-env.d.ts
 # Secretos (solo se sube la plantilla)
 .env*
 !.env.example
+# Sin excepciones: los valores públicos de producción (NEXT_PUBLIC_*) van en las
+# variables de build de Cloudflare, no en el repo (ver AGENTS.md).
 
 # Originales de fotos y vídeos (pesados, nunca al repo)
 material/

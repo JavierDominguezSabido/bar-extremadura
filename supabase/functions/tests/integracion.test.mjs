@@ -9,12 +9,13 @@
 //
 // npm run test:funciones
 // Con SERVE_LOG=<archivo de salida de functions serve> también comprueba que los
-// fallos de los avisos quedan registrados en el log.
+// fallos de los avisos quedan registrados en el log, y antes de empezar espera a
+// que ESE `functions serve` esté listo (recomendado: ver esperarFunciones()).
 
 import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 
 const FUNCIONES = "http://127.0.0.1:54321/functions/v1";
@@ -140,7 +141,48 @@ async function enLog(evento, reservaId) {
 }
 
 // ---------------------------------------------------------------------
+// Esperar a que las funciones estén listas antes del primer test.
+//
+// Por qué (29/11/2026): al parar `functions serve`, su contenedor
+// (supabase_edge_runtime_*) se queda en marcha y sigue respondiendo. Al lanzar
+// otro `serve`, este sustituye el contenedor unos segundos después. Si los tests
+// empiezan en ese intervalo, las primeras peticiones van al contenedor viejo
+// mientras se apaga y el gateway responde 502 (en 1 de 10 ejecuciones fallaban
+// así los 2 primeros tests de disponibilidad). Una petición de prueba no basta:
+// la contesta el contenedor viejo. Por eso, con SERVE_LOG, se espera a la línea
+// "Serving functions on" de ESTE serve (el archivo se reescribe en cada arranque)
+// y después a que la función responda 200.
+// ---------------------------------------------------------------------
+async function esperarFunciones() {
+  const limite = Date.now() + 90_000;
+  if (process.env.SERVE_LOG) {
+    for (;;) {
+      const log = await readFile(process.env.SERVE_LOG, "utf8").catch(() => "");
+      if (log.includes("Serving functions on")) break;
+      if (Date.now() > limite) throw new Error(`functions serve no arranca (sin "Serving functions on" en ${process.env.SERVE_LOG})`);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  } else {
+    console.warn("Aviso: sin SERVE_LOG no se puede saber si `functions serve` acaba de arrancar; " +
+      "si lo acabas de lanzar, los primeros tests pueden dar 502.");
+  }
+  let ultimo = "";
+  for (;;) {
+    try {
+      const r = await fetch(`${FUNCIONES}/disponibilidad?fecha=${hoy}`, { headers: { origin: ORIGEN } });
+      await r.text();
+      if (r.status === 200) return;
+      ultimo = `HTTP ${r.status}`;
+    } catch (e) {
+      ultimo = e.cause?.code ?? e.message;
+    }
+    if (Date.now() > limite) throw new Error(`Las funciones no responden (${ultimo})`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
 before(async () => {
+  await esperarFunciones();
   await new Promise((ok) => servidor.listen(54400, "127.0.0.1", ok));
   await sql(ESTADO_INICIAL);
 });
@@ -420,5 +462,82 @@ describe("crear-reserva: los avisos nunca hacen fallar la reserva", () => {
     assert.equal(resend.peticiones.length, 1, "el email sale aunque falle el push");
     assert.equal(Number(await sql("select count(*) from public.push_suscripciones")), 2, "un fallo de red no borra la suscripción");
     await enLog("push_fallido", await idDe(s.telefono));
+  });
+});
+
+// =====================================================================
+describe("probar-aviso: solo el dueño autenticado", () => {
+  const EMAILS = { dueno: "dueno-aviso@test.local", otro: "otro-aviso@test.local" };
+  const CONTRASENA = "prueba-" + Math.random().toString(36).slice(2) + "-Aa1";
+  let local, ids = {}, tokens = {};
+  const P256DH = "BLJpPd7f80Hhpmf9GKQpAhMZ7RehBySGrmBKj5WBpUVgGkj3d9UArZZ2F6cV9PMylhS1tNdE4AL7n8GI8NoN95s";
+
+  const auth = (ruta, init = {}, clave = local.SECRET_KEY ?? local.SERVICE_ROLE_KEY) =>
+    fetch(`${local.API_URL}/auth/v1${ruta}`, {
+      ...init,
+      headers: { apikey: clave, authorization: `Bearer ${clave}`, "content-type": "application/json", ...init.headers },
+    });
+
+  async function borrarUsuarios() {
+    await sql(`delete from auth.users where email in (${Object.values(EMAILS).map(lit).join(", ")})`);
+  }
+
+  before(async () => {
+    const st = spawnSync("npx supabase status -o json", { encoding: "utf8", shell: true });
+    local = JSON.parse(st.stdout.slice(st.stdout.indexOf("{")));
+    await borrarUsuarios();
+    for (const [quien, email] of Object.entries(EMAILS)) {
+      const r = await auth("/admin/users", {
+        method: "POST",
+        body: JSON.stringify({ email, password: CONTRASENA, email_confirm: true, app_metadata: quien === "dueno" ? { rol: "dueno" } : {} }),
+      });
+      assert.equal(r.status, 200, await r.clone().text());
+      ids[quien] = (await r.json()).id;
+      const t = await auth("/token?grant_type=password", {
+        method: "POST", body: JSON.stringify({ email, password: CONTRASENA }),
+      }, local.PUBLISHABLE_KEY ?? local.ANON_KEY);
+      assert.equal(t.status, 200, await t.clone().text());
+      tokens[quien] = (await t.json()).access_token;
+    }
+  });
+  after(borrarUsuarios);
+
+  async function probar({ token, origen = ORIGEN, metodo = "POST" } = {}) {
+    const headers = { "content-type": "application/json" };
+    if (origen) headers.origin = origen;
+    if (token !== undefined) headers.authorization = `Bearer ${token}`;
+    const res = await fetch(`${FUNCIONES}/probar-aviso`, { method: metodo, headers, body: metodo === "POST" ? "{}" : undefined });
+    const texto = await res.text();
+    let json = null;
+    try { json = JSON.parse(texto); } catch { /* no es JSON */ }
+    return { status: res.status, json, texto };
+  }
+
+  test("sin token → 401", async () => esError(await probar(), 401, "no_autenticado"));
+  test("con un token inventado → 401", async () => esError(await probar({ token: "esto.no.vale" }), 401, "no_autenticado"));
+  test("con la clave publishable como token → 401", async () =>
+    esError(await probar({ token: local.PUBLISHABLE_KEY ?? local.ANON_KEY }), 401, "no_autenticado"));
+  test("con el token de un usuario sin rol de dueño → 403", async () =>
+    esError(await probar({ token: tokens.otro }), 403, "solo_dueno"));
+  test("desde un origen ajeno → 403, aunque sea el dueño", async () =>
+    esError(await probar({ token: tokens.dueno, origen: "https://malo.example" }), 403, "origen_no_permitido"));
+  test("GET → 405", async () => esError(await probar({ token: tokens.dueno, metodo: "GET" }), 405, "metodo_no_permitido"));
+
+  test("el dueño sin dispositivos → 200 y 0 envíos", async () => {
+    const r = await probar({ token: tokens.dueno });
+    assert.equal(r.status, 200, r.texto);
+    assert.deepEqual(r.json, { ok: true, enviados: 0, caducadas: 0, fallidos: 0 });
+  });
+
+  test("el dueño → solo se intenta en SUS dispositivos", async () => {
+    await sql(`insert into public.push_suscripciones (user_id, endpoint, p256dh, auth) values
+      (${lit(ids.dueno)}, 'https://push.invalid/dueno-aviso', ${lit(P256DH)}, 'aaaaaaaaaaaaaaaaaaaaaa'),
+      (${lit(ids.otro)},  'https://push.invalid/otro-aviso-1', ${lit(P256DH)}, 'aaaaaaaaaaaaaaaaaaaaaa'),
+      (${lit(ids.otro)},  'https://push.invalid/otro-aviso-2', ${lit(P256DH)}, 'aaaaaaaaaaaaaaaaaaaaaa')`);
+    const r = await probar({ token: tokens.dueno });
+    assert.equal(r.status, 200, r.texto);
+    // push.invalid no existe: falla el envío, pero cuenta que se ha intentado 1 (el suyo), no 3
+    assert.deepEqual(r.json, { ok: true, enviados: 0, caducadas: 0, fallidos: 1 });
+    assert.equal(Number(await sql("select count(*) from public.push_suscripciones")), 3, "no borra nada por un fallo de red");
   });
 });

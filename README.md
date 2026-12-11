@@ -30,18 +30,46 @@ Requiere Docker Desktop abierto. La CLI va como dependencia de desarrollo (`npx 
 npm run db:start           # levanta Supabase local (Postgres, Auth, API, Studio en http://127.0.0.1:54323)
 npm run db:reset           # rehace la base local desde las migraciones
 npm run db:test            # tests de base de datos (pgTAP, supabase/tests/), con permisos como en la nube
-npm run test:concurrencia  # 20 reservas a la vez contra el mismo turno (no se pasa del aforo)
+npm run test:concurrencia  # reservas a la vez (web, teléfono, recuperar, editar): no se pasa del aforo
+npm run test:realtime      # el aviso en tiempo real solo le llega al dueño (anon y otros usuarios, nada)
+# En REMOTO, solo lectura (no crea nada): anon no puede unirse al canal del panel ni recibe avisos
+# SUPABASE_URL=https://<ref>.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_… node scripts/test-realtime-anon-remoto.mjs 90
 npm run db:stop
 ```
+
+### Panel del dueño en local
+
+Necesita `.env.local` (no se sube) con el Supabase local:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY de `npx supabase status`>
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=<la VAPID_PUBLIC_KEY de supabase/functions/.env>
+```
+
+```bash
+npm run panel:local        # usuarios de prueba (dueno@local.test y sinrol@local.test) y reservas de ejemplo
+npm run functions:serve    # para "Enviar aviso de prueba" y para crear reservas como la web
+npm run dev                # http://localhost:3000/panel/
+npm run test:panel         # módulos puros del panel (fechas, WhatsApp, validaciones…)
+```
+
+En el build de Cloudflare, esas variables salen de los valores públicos de producción de `src/lib/env-publico.ts` (una variable de build de Cloudflare con valor tiene prioridad). El build falla si alguna no es la esperada.
+
+### Web pública y formulario de reserva en local
+
+Con Supabase local, `npm run functions:serve` y `npm run dev` (tiene que ser el puerto 3000: es el origen permitido en `supabase/functions/.env`), `http://localhost:3000/reservar/` reserva contra la base local con la clave de prueba de Turnstile. Las fotos se añaden con `npm run media` (ver DESIGN.md).
+
+La contraseña de los usuarios de prueba está en `scripts/panel-local.mjs` (solo existen en el Supabase local).
 
 ### Edge Functions en local
 
 Antes, copia `supabase/functions/.env.example` a `supabase/functions/.env` y genera unas claves VAPID de prueba (`npx @pushforge/builder vapid`).
 
 ```bash
-npm run functions:serve        # disponibilidad y crear-reserva en http://127.0.0.1:54321/functions/v1/
+npm run functions:serve        # disponibilidad, crear-reserva y probar-aviso en http://127.0.0.1:54321/functions/v1/
 npm run test:funciones:unidad  # módulos puros de _shared (Node, sin red)
-npm run test:funciones         # integración: HTTP real contra las funciones (con functions:serve en marcha)
+npm run test:funciones         # integración (con functions:serve en marcha; mejor con SERVE_LOG=<log de serve>)
 ```
 
 `test:funciones` borra las reservas de la base **local**. El caso de Turnstile rechazado necesita servir las funciones con otro secreto: con `TURNSTILE_SECRET_KEY` de prueba `2x…` (o sin `TURNSTILE_PERMITIR_PRUEBA`), y entonces `node --test supabase/functions/tests/turnstile-rechazo.test.mjs`.

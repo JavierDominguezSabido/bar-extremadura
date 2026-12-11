@@ -54,17 +54,31 @@ export async function enviarEmail(r: ReservaNueva, siteUrl: string): Promise<voi
 }
 
 // ---------------------------------------------------------------------
-// Web Push a todos los dispositivos del dueño
+// Web Push
 // ---------------------------------------------------------------------
-export async function enviarPush(r: ReservaNueva, siteUrl: string): Promise<{ enviados: number; caducadas: number; fallidos: number }> {
+export type ResultadoPush = { enviados: number; caducadas: number; fallidos: number };
+
+// Reserva nueva → a todos los dispositivos suscritos (los del dueño)
+export function enviarPush(r: ReservaNueva, siteUrl: string): Promise<ResultadoPush> {
+  return enviarPushA(plantillaPush(r, siteUrl), { reserva_id: r.id });
+}
+
+// Envía un payload a todas las suscripciones o, con userId, solo a las de ese usuario.
+// `contexto` solo sirve para los registros (ids, nunca datos personales).
+export async function enviarPushA(
+  payload: Record<string, unknown>,
+  contexto: Record<string, string>,
+  userId?: string,
+): Promise<ResultadoPush> {
   const privada = env("VAPID_PRIVATE_KEY");
   const contacto = env("VAPID_SUBJECT");
   if (!privada || !contacto) throw new Error("Faltan VAPID_PRIVATE_KEY o VAPID_SUBJECT");
 
-  const { data: subs, error } = await admin().from("push_suscripciones").select("id, endpoint, p256dh, auth");
+  let consulta = admin().from("push_suscripciones").select("id, endpoint, p256dh, auth");
+  if (userId) consulta = consulta.eq("user_id", userId);
+  const { data: subs, error } = await consulta;
   if (error) throw new Error(`push_suscripciones: ${error.message}`);
 
-  const payload = plantillaPush(r, siteUrl);
   let enviados = 0, caducadas = 0, fallidos = 0;
 
   await Promise.all((subs ?? []).map(async (s) => {
@@ -87,11 +101,11 @@ export async function enviarPush(r: ReservaNueva, siteUrl: string): Promise<{ en
         registrar("info", "push_suscripcion_caducada_borrada", { suscripcion_id: s.id, servicio, status: res.status });
       } else {
         fallidos++;
-        registrar("error", "push_fallido", { reserva_id: r.id, suscripcion_id: s.id, servicio, status: res.status, respuesta: (await res.text()).slice(0, 200) });
+        registrar("error", "push_fallido", { ...contexto, suscripcion_id: s.id, servicio, status: res.status, respuesta: (await res.text()).slice(0, 200) });
       }
     } catch (e) {
       fallidos++;
-      registrar("error", "push_fallido", { reserva_id: r.id, suscripcion_id: s.id, servicio, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
+      registrar("error", "push_fallido", { ...contexto, suscripcion_id: s.id, servicio, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
     }
   }));
 
