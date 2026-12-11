@@ -39,7 +39,7 @@ export default function Inicio() {
           <Foto clave="portada" alt="" sizes="(min-width: 900px) 58vw, 100vw" prioridad className="web-llenar" />
           <Video src="/media/video/salon-720.mp4" srcGrande="/media/video/salon-1080.mp4" className="web-llenar web-portada-video" />
         </div>
-        <div className="web-mantel">
+        <div className="web-mantel web-oscuro">
           <h1>Comida de casa a pie de carretera</h1>
           <p className="web-entrada">
             Jamón de Monesterio, guisos de cuchara y postres hechos aquí.
@@ -156,7 +156,7 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="web-final" aria-labelledby="t-final">
+      <section className="web-final web-oscuro" aria-labelledby="t-final">
         <div className="web-seccion">
           <h2 id="t-final">¿Te guardamos mesa?</h2>
           <p>Pídela en un minuto. Te la confirmamos por WhatsApp.</p>

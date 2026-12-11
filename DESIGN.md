@@ -4,7 +4,7 @@
 **Rediseño 12/2026: dirección "Casa de comidas con oficio"**, en la web pública, el panel, los iconos, el email y la imagen para compartir. Sale de comparar 3 prototipos (A cinematográfica, B casa de comidas, C dehesa editorial): base clara de B, sobriedad tipográfica y noche de los postres de A, y contención de C. El porqué, la comparativa y las capturas (antes, prototipos, después) están en `docs/rediseno/` (`decision.md`, `resumen.md`). No copiar diseños de otros proyectos de Javi (Iguana Garage, LiftTrack).
 
 ## Idea
-Un restaurante de pueblo bien hecho, no un restaurante de diseño. Los colores salen del bar de verdad: paredes crema, **manteles mostaza**, esparto y luz cálida; los postres se grabaron sobre negro. Nada de toros, flamenco ni azulejo. Lo memorable es el **"mantel"**: el bloque mostaza de la portada y del cierre. Todo lo demás es tranquilo: listas con puntos de carta en lugar de tarjetas y fotos grandes sin marco.
+Un restaurante de pueblo bien hecho, no un restaurante de diseño. Los colores salen del bar de verdad: paredes crema, **manteles mostaza**, esparto y luz cálida; los postres se grabaron sobre negro. Nada de toros, flamenco ni azulejo. **Ajuste 12/2026 (Javi):** la mostaza en grande se veía poco limpia, así que la web abre y cierra en **noche** (cabecera, portada, postres, cierre y pie) y lee en crema por dentro. La mostaza queda en las fotos (los manteles de verdad) y en detalles. Lo memorable es ese contraste: noche con el salón cálido arriba y crema para leer. Todo lo demás es tranquilo: listas con puntos de carta en lugar de tarjetas y fotos grandes sin marco.
 
 ## Color (variables en `src/app/(web)/web.css`; el panel, en `src/app/panel/panel.css`)
 | Nombre | Valor | Papel | Contraste |
@@ -13,8 +13,7 @@ Un restaurante de pueblo bien hecho, no un restaurante de diseño. Los colores s
 | loza | `#fffdf8` | superficies: opciones, campos, tarjetas del panel | — |
 | tinta | `#2b2118` | texto y botón principal | 13,6:1 sobre crema |
 | suave | `#66563f` | texto secundario | 6,1:1 sobre crema |
-| mostaza | `#c99a3a` | el mantel (portada, cierre) y "Reservar" en la barra oscura. **Nunca texto sobre crema** (2,2:1) | tinta encima 6,1:1 |
-| sobre-mostaza | `#3d2f22` | texto secundario sobre mostaza | 5,0:1 |
+| mostaza | `#c99a3a` | solo detalles: filete del aviso y de "Solicitud recibida". **Nunca texto sobre crema** (2,2:1) | — |
 | mostaza-texto | `#8a5d10` | acento y subrayado de enlaces sobre crema, la nota 4,4 | 5,0:1 |
 | linea | `#b9a57d` | filetes y puntos de carta (decorativo) | — |
 | borde-campo | `#857459` | bordes de campos y opciones | 3,9:1 (≥3:1) |
@@ -23,7 +22,7 @@ Un restaurante de pueblo bien hecho, no un restaurante de diseño. Los colores s
 | oro | `#e0b457` | acento y foco sobre noche y sobre tinta | 9,7:1 |
 | error | `#a3261b` | errores de formulario | 6,4:1 |
 
-Regla: botón principal = **tinta** sobre fondos claros (y sobre la mostaza); sobre oscuro (barra fija, noche), el principal pasa a **mostaza/oro**. El foco es un anillo de 3 px en tinta (oro sobre oscuro).
+Regla: botón principal = **tinta** sobre fondos claros; sobre noche (clase `.web-oscuro`: cabecera, portada, cierre; y la barra fija) pasa a **hueso** con texto noche (15:1) y el de borde, a contorno hueso. El oro queda para el filete de los datos de la portada y el foco sobre oscuro. El foco es un anillo de 3 px en tinta (oro sobre oscuro).
 
 ## Tipografía
 - **Ibarra Real Nova** (títulos y logotipo; 400 y 600). Recupera los tipos del impresor Joaquín Ibarra (s. XVIII): tradición tipográfica española, sobria y con oficio.
@@ -34,8 +33,8 @@ Regla: botón principal = **tinta** sobre fondos claros (y sobre la mostaza); so
 
 ## Logotipo
 Solo tipográfico (`src/web/Logotipo.tsx`, estilos en `src/app/marca.css`): "BAR" pequeño y espaciado, **EXTREMADURA** en Ibarra 600 con espaciado amplio y "Monesterio" entre dos filetes, como la etiqueta de un jamón. El tono viene del rótulo del vídeo de postres ("BAR / EXTREMADURA"), pero no es ese rótulo. Toma el color del texto que lo rodea (tinta sobre crema, hueso sobre noche). Se escala con `font-size`.
-- **Icono** (PWA del panel y favicon): la E del logotipo en tinta sobre el mantel mostaza, con "BAR" encima y un filete debajo. El favicon de 32 px lleva solo la E.
-- `npm run marca` (`scripts/imagenes-marca.mjs`) genera con Chrome sin ventana y Sharp los iconos del panel (`public/panel/`), los de la web (`public/icono-32.png`, `icono-192.png`, `apple-touch-icon.png`) y la imagen para compartir `public/og.jpg` (1200×630: el comedor y el logotipo sobre mostaza). Se ejecuta en local y los archivos se suben.
+- **Icono** (PWA del panel y favicon): la E del logotipo en hueso sobre noche, con "BAR" encima y un filete debajo. El favicon de 32 px lleva solo la E.
+- `npm run marca` (`scripts/imagenes-marca.mjs`) genera con Chrome sin ventana y Sharp los iconos del panel (`public/panel/`), los de la web (`public/icono-32.png`, `icono-192.png`, `apple-touch-icon.png`) y la imagen para compartir `public/og.jpg` (1200×630: el comedor y el logotipo sobre noche). Se ejecuta en local y los archivos se suben.
 
 ## Forma
 - Esquinas casi rectas (3 px en la web, como un rótulo; 6 px en el panel). Sin sombras decorativas en la web.
@@ -43,14 +42,14 @@ Solo tipográfico (`src/web/Logotipo.tsx`, estilos en `src/app/marca.css`): "BAR
 
 ## Componentes de la web
 - **Botones** de 54 px (46 px el de la cabecera): principal (tinta), borde (contorno de 2 px en tinta). Texto que dice lo que pasa ("Reservar mesa", "Cómo llegar").
-- **Cabecera** crema con el logotipo; desde 900 px, enlaces Carta, Postres, Horario, Dónde estamos y "Reservar".
-- **Portada:** vídeo del salón a sangre (sobre la foto `portada`) y debajo, en el mantel mostaza, el titular, los botones y una tabla de 3 datos (4,4 en Google, 10–20 €, martes cerrado). En el primer pantallazo del móvil (375×812) caben el titular, "Reservar mesa" y la barra fija. Desde 900 px, foto o vídeo a la izquierda (58 %) y mantel a la derecha.
+- **Cabecera** en noche con el logotipo en hueso; desde 900 px, enlaces Carta, Postres, Horario, Dónde estamos y "Reservar".
+- **Portada:** vídeo del salón a sangre (sobre la foto `portada`) y debajo, sobre noche, el titular, los botones y una tabla de 3 datos (4,4 en Google, 10–20 €, martes cerrado). En el primer pantallazo del móvil (375×812) caben el titular, "Reservar mesa" y la barra fija. Desde 900 px, foto o vídeo a la izquierda (58 %) y el texto a la derecha.
 - **Jamón:** foto grande a sangre con el nombre del producto.
 - **Carta:** lista con puntos entre plato y plato (2 columnas desde 600 px). Sin precios hasta que el dueño pase la carta.
-- **Postres (noche):** vídeo de la piña a sangre (poster: la piña ya gratinada) y 3 fotos pegadas (en el móvil, el brownie a lo ancho y 2 en fila; en tableta, 3 en fila; en ordenador, el vídeo a la izquierda).
-- **Comedor**, **¿Vas de camino?** (el teléfono en grande, en Ibarra), **Horario** (con puntos de guía entre día y horario), **Dónde estamos** (mapa que solo se carga al pulsar), **opiniones** (la nota 4,4 en grande y enlace a Google, sin copiar reseñas) y **cierre** en mostaza.
+- **Postres (noche):** vídeo de la piña a sangre (poster: la piña ya gratinada) y 3 fotos pegadas (en el móvil, el brownie a lo ancho y 2 en fila; en tableta, 3 en fila; en ordenador, dentro del ancho de la página: texto y vídeo en 16:9 arriba, sin recortarlo ni ampliarlo, y las 3 fotos en fila debajo con aire hasta el comedor).
+- **Comedor**, **¿Vas de camino?** (el teléfono en grande, en Ibarra), **Horario** (con puntos de guía entre día y horario), **Dónde estamos** (mapa que solo se carga al pulsar), **opiniones** (la nota 4,4 en grande y enlace a Google, sin copiar reseñas) y **cierre** en noche, seguido del pie.
 - **Pie** en noche con el logotipo, contacto y enlaces legales (áreas táctiles de 44 px).
-- **Barra fija** en el móvil (hasta 900 px): Reservar (mostaza) · Llamar · WhatsApp sobre tinta.
+- **Barra fija** en el móvil (hasta 900 px): Reservar (hueso) · Llamar · WhatsApp sobre noche.
 - **Formulario de reserva:** pasos separados por puntos de carta, opciones de 56 px en loza con borde de 2 px (seleccionada = tinta), contador con botones cuadrados de 56 px y aviso/error con filete a la izquierda. El comportamiento no cambia.
 - **404 y legales:** mismo sistema (el 404 lleva el logotipo).
 

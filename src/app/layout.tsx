@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f6eedc",
+  themeColor: "#15110d",
 };
 
 // Raíz mínima: cada parte (web pública, panel) pone sus propios estilos.

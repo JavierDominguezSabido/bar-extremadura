@@ -5,7 +5,7 @@ import { Logotipo } from "./Logotipo";
 
 export function Cabecera() {
   return (
-    <header className="web-cabecera">
+    <header className="web-cabecera web-oscuro">
       <Link href="/" className="web-marca" aria-label="Bar Extremadura, inicio">
         <Logotipo />
       </Link>

@@ -27,20 +27,20 @@ const CSS = `
 html, body { margin: 0; }
 body { font-family: Ibarra; }`;
 
-const MOSTAZA = "#c99a3a", TINTA = "#2b2118";
+const FONDO = "#15110d", TEXTO = "#efe6d3"; // noche y hueso, como la portada
 
-// Icono: el mantel mostaza con la E del logotipo. `zona` < 1 encoge el dibujo
+// Icono: la E del logotipo en hueso sobre noche. `zona` < 1 encoge el dibujo
 // (maskable: todo dentro del 80 % central); `conBar` añade "BAR" encima.
-const icono = (zona, conBar) => `<body style="width:512px;height:512px;background:${MOSTAZA};color:${TINTA};
+const icono = (zona, conBar) => `<body style="width:512px;height:512px;background:${FONDO};color:${TEXTO};
   display:flex;flex-direction:column;align-items:center;justify-content:center">
   <div style="transform:scale(${zona});display:flex;flex-direction:column;align-items:center">
     ${conBar ? `<div style="font-size:64px;letter-spacing:.5em;margin-right:-.5em;line-height:1">BAR</div>` : ""}
     <div style="font-size:${conBar ? 300 : 400}px;font-weight:600;line-height:.8;margin-top:${conBar ? 34 : 0}px">E</div>
-    ${conBar ? `<div style="width:230px;border-top:7px solid ${TINTA};margin-top:40px"></div>` : ""}
+    ${conBar ? `<div style="width:230px;border-top:7px solid ${TEXTO};margin-top:40px"></div>` : ""}
   </div></body>`;
 
 const portada = pathToFileURL(resolve("public/media/portada-1600.webp")).href;
-const og = `<body style="width:1200px;height:630px;display:grid;grid-template-columns:640px 560px;background:${MOSTAZA};color:${TINTA}">
+const og = `<body style="width:1200px;height:630px;display:grid;grid-template-columns:640px 560px;background:${FONDO};color:${TEXTO}">
   <div style="background:url(${portada}) center/cover"></div>
   <div style="display:flex;flex-direction:column;justify-content:center;padding:0 56px">
     <div style="display:inline-flex;flex-direction:column;align-items:center;align-self:flex-start;text-transform:uppercase;line-height:1">
@@ -50,7 +50,7 @@ const og = `<body style="width:1200px;height:630px;display:grid;grid-template-co
         <i style="flex:1;border-top:2px solid"></i>Monesterio<i style="flex:1;border-top:2px solid"></i></span>
     </div>
     <p style="font-size:46px;font-weight:600;line-height:1.05;margin:56px 0 18px">Comida de casa a pie de carretera</p>
-    <p style="font-size:26px;margin:0;color:#3d2f22">Jamón de Monesterio y postres caseros. Reserva mesa online.</p>
+    <p style="font-size:26px;margin:0;color:#b5a88f">Jamón de Monesterio y postres caseros. Reserva mesa online.</p>
   </div></body>`;
 
 const tmp = mkdtempSync(join(tmpdir(), "marca-"));
