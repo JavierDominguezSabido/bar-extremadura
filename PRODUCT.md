@@ -80,13 +80,13 @@ La definición exacta está en `supabase/migrations/` (esto es el resumen). Día
 - Aviso legal con los datos del titular (pendiente: nombre/NIF del titular del negocio).
 
 ## Fases
-0. Cuentas con el email del bar: Cloudflare (Workers + Turnstile), Supabase y Resend. El repo va en el GitHub de Javi (sirve para su portfolio). Repo base con Next.js estático desplegado en Cloudflare.
-1. Diseño: 3 direcciones distintas con contenido y material real → elegir → tipografía → implementar la web pública.
-2. Base de datos + Edge Functions de reservas (plan y migración revisados antes).
-3. Formulario de reserva público.
-4. Panel del dueño + PWA + Web Push + email.
-5. Textos legales, SEO local (Google: título, descripción, datos estructurados `Restaurant`), y cambiar el botón "Reservar una mesa" de Google Maps para que apunte a la web.
-   - **Al lanzar:** quitar el `robots: { index: false, follow: false }` de `src/app/layout.tsx` (se puso para la página "próximamente") y añadir `robots.txt` + `sitemap.xml`.
+0. ✅ Cuentas con el email del bar: Cloudflare (Workers + Turnstile), Supabase y Resend. El repo va en el GitHub de Javi (sirve para su portfolio). Repo base con Next.js estático desplegado en Cloudflare.
+1. ✅ (provisional) Diseño: Javi pidió no esperar a las fotos ni a elegir entre 3 direcciones. Hay **una** dirección implementada (ver DESIGN.md) que funciona sin fotos y las coloca solas cuando se generan con `npm run media`. Pendiente: fotos y vídeo reales, y el paso de tipografía.
+2. ✅ Base de datos + Edge Functions de reservas.
+3. ✅ Formulario de reserva público (`/reservar/`).
+4. ✅ Panel del dueño + PWA + Web Push + email. Pendiente: la prueba en el móvil de Javi (docs/plan-fase-4.md, 6.4).
+5. ✅ Textos legales (`/privacidad/`, `/aviso-legal/`), SEO local (título, descripción, datos estructurados `Restaurant`), `robots.txt` y `sitemap.xml`.
+   - **Al lanzar** (cuando estén las fotos y el nombre/NIF del titular en `TITULAR` de `src/web/datos.ts`): quitar el `robots: { index: false, follow: false }` de `src/app/layout.tsx` y cambiar el botón "Reservar una mesa" de Google Maps (Google Business Profile → Reservas) para que apunte a `/reservar/`.
 
 ## Pendiente del dueño
 - Horario completo y turnos (se pueden configurar después desde el panel).

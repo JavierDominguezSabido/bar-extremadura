@@ -12,16 +12,16 @@ Web del Bar Extremadura (Paseo de Extremadura, 109, 06260 Monesterio, Badajoz): 
   - Postgres + RLS, Supabase Auth (un solo usuario: el dueño), Edge Functions (Deno) para todo lo que necesite servidor.
   - No tocar ningún otro proyecto de Supabase (Iguana Garage, LiftTrack…).
 - **Avisos al dueño:** email con Resend (cuenta creada con el email del bar; sin dominio propio solo puede enviar a ese email, que es justo lo que necesitamos) + Web Push en la PWA del panel.
-- **Anti-spam:** Cloudflare Turnstile en el formulario; el token se verifica en la Edge Function.
+- **Anti-spam:** Cloudflare Turnstile en el formulario; el token se verifica en la Edge Function. La site key está en `src/web/Reservar.tsx`: la real solo en el dominio de producción (es el único dado de alta en Turnstile) y la de prueba de Cloudflare en local y en las previews.
 - **URLs con barra final** (`trailingSlash: true`): el service worker del panel (`/panel/sw.js`) solo controla lo que empieza por `/panel/`.
-- **Variables públicas del frontend (`NEXT_PUBLIC_*`):** en producción y en las previews, en las **variables de build de Cloudflare** (Workers Builds → Settings → Build → Variables); en local, `.env.local` (no se sube) apunta al Supabase local. Ningún `.env*` se sube al repo. Solo se permiten las de `src/lib/env-publico.ts` (URL de Supabase, clave publishable, VAPID pública y site key de Turnstile): `next.config.ts` lo comprueba en cada build y falla si hay otro nombre, un valor con otra forma o algo que parezca un secreto.
+- **Variables públicas del frontend (`NEXT_PUBLIC_*`):** en el build de Cloudflare (producción y previews) salen de `PRODUCCION` en `src/lib/env-publico.ts` (son públicas: URL de Supabase, clave publishable y VAPID pública), salvo que haya una **variable de build** con valor en Cloudflare (Workers Builds → Settings → Build → Variables), que tiene prioridad. En local, `.env.local` (no se sube) apunta al Supabase local. Ningún `.env*` se sube al repo. Solo se permiten las de `src/lib/env-publico.ts`: `next.config.ts` lo comprueba en cada build y falla si hay otro nombre, un valor con otra forma o algo que parezca un secreto.
 - **Las previews de Cloudflare usan la base de datos de PRODUCCIÓN** (en el plan Free de Supabase no hay branching): lo que se prueba en una preview son datos reales.
 - **Worker:** además del keepalive, traduce las precargas de Next por segmento que el export de Next 16.4 guarda con otro nombre (`worker/segmentos-rsc.ts`).
 - **Imágenes:** se optimizan con Sharp con `npm run media` (`scripts/optimizar-imagenes.mjs`: AVIF/WebP + varios tamaños). El script se ejecuta en local, no en el build de Cloudflare (allí no está `material/`), y lo que genera en `public/media/` (más `src/media/manifest.json`) se sube al repo. Nunca se suben originales pesados a `public/`.
 
 ## Seguridad y secretos
 - Nunca subir secretos al repo. Local: `.env.local` (en `.gitignore`). Edge Functions: `supabase secrets set`.
-- En el frontend solo van la URL de Supabase, la clave publishable/anon y la site key de Turnstile.
+- En el frontend solo van la URL de Supabase, la clave publishable, la VAPID pública y la site key de Turnstile.
 - La service role key, la secret key de Turnstile, la API key de Resend y las claves VAPID privadas viven SOLO en los secretos de Supabase.
 - La tabla `reservas` no se puede leer ni escribir con la clave anónima. Las reservas se crean solo a través de la Edge Function.
 

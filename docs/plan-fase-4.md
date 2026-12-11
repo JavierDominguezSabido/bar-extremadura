@@ -2,10 +2,12 @@
 
 > **Estado (29/11/2026):** plan **aprobado por Javi** con cambios (reservas por teléfono, editar reservas, `probar-aviso` solo para el dueño y limpieza de las reservas PRUEBA). Rama `fase-4/panel`, creada desde `main` (`f4ed5fd`).
 > - ✅ Migración [`20261129150000_panel.sql`](../supabase/migrations/20261129150000_panel.sql) y sus tests (commit `fbe7d04`, subido a la rama). Nada aplicado en remoto.
-> - ✅ **En local, sin commit:** Edge Functions (`reserva_id` en el push y `probar-aviso`), el panel entero (login, reservas, ajustes, avisos, contraseña nueva) y la PWA (manifest, iconos, `sw.js`, `_headers`).
+> - ✅ Edge Functions (`reserva_id` en el push y `probar-aviso`), el panel entero (login, reservas, ajustes, avisos, contraseña nueva) y la PWA (manifest, iconos, `sw.js`, `_headers`).
 >   - Tests: `db:test` 409/409, `test:concurrencia` 6 rondas, `test:realtime`, `test:panel` 14, `test:funciones:unidad` 10 y `test:funciones` 44.
 >   - Probado a mano en el navegador (sección 6.2).
-> - ⏳ Falta: las variables de build en Cloudflare, el remoto (6.3) y la prueba en el móvil (6.4). Nada en remoto sin el OK de Javi.
+> - ✅ Remoto (6.3) aplicado el 29/11. Variables de build: ya no hacen falta (el build de Cloudflare usa los valores públicos de `PRODUCCION` en `src/lib/env-publico.ts`; la preview de esta rama fallaba por eso).
+> - ✅ Fusionada en `main` en 12/2026 junto con la web pública y el formulario (Javi autorizó hacerlo sin esperar).
+> - ⏳ Falta: la prueba en el móvil (6.4), ya con la URL de producción.
 
 Punto de partida (fase 2, ya en producción):
 - `authenticated` tiene CRUD en `turnos`, `cierres`, `reservas` y `push_suscripciones`, y SELECT/UPDATE en `ajustes`. La RLS lo limita al dueño (`private.es_dueno()` = `app_metadata.rol = 'dueno'`). `anon` no tiene nada.

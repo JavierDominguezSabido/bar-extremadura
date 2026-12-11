@@ -5,7 +5,8 @@ import "./panel.css";
 // El manifest y el service worker solo existen dentro de /panel/: la web
 // pública no se puede instalar. El panel nunca se indexa (tampoco al lanzar).
 export const metadata: Metadata = {
-  title: "Reservas · Bar Extremadura",
+  // Sin la plantilla de la web pública: las páginas del panel ponen su título entero.
+  title: { absolute: "Reservas · Bar Extremadura", template: "%s" },
   description: "Panel de reservas del Bar Extremadura.",
   robots: { index: false, follow: false },
   manifest: "/panel/manifest.webmanifest",

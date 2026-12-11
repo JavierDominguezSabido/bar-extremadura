@@ -54,7 +54,11 @@ npm run dev                # http://localhost:3000/panel/
 npm run test:panel         # módulos puros del panel (fechas, WhatsApp, validaciones…)
 ```
 
-En producción, esas variables (con los valores de la nube) están en las variables de build de Cloudflare. El build falla si falta alguna o si alguna no es la esperada (`src/lib/env-publico.ts`).
+En el build de Cloudflare, esas variables salen de los valores públicos de producción de `src/lib/env-publico.ts` (una variable de build de Cloudflare con valor tiene prioridad). El build falla si alguna no es la esperada.
+
+### Web pública y formulario de reserva en local
+
+Con Supabase local, `npm run functions:serve` y `npm run dev` (tiene que ser el puerto 3000: es el origen permitido en `supabase/functions/.env`), `http://localhost:3000/reservar/` reserva contra la base local con la clave de prueba de Turnstile. Las fotos se añaden con `npm run media` (ver DESIGN.md).
 
 La contraseña de los usuarios de prueba está en `scripts/panel-local.mjs` (solo existen en el Supabase local).
 
