@@ -309,3 +309,20 @@ test("env público: solo nombres permitidos, con su forma, y nada que parezca se
   const { PRODUCCION } = await import("../env-publico.ts");
   assert.deepEqual(comprobarEnvPublico(PRODUCCION, true), []);
 });
+
+// ---------------------------------------------------------------------
+// Rangos de los vídeos (worker/rangos.ts)
+// ---------------------------------------------------------------------
+test("rangos: 206 para Safari, entero si no hay rango, 416 si se sale", async () => {
+  const { leerRango } = await import("../../../worker/rangos.ts");
+  assert.deepEqual(leerRango("bytes=0-1", 1000), { inicio: 0, fin: 1 });
+  assert.deepEqual(leerRango("bytes=500-", 1000), { inicio: 500, fin: 999 });
+  assert.deepEqual(leerRango("bytes=-100", 1000), { inicio: 900, fin: 999 });
+  assert.deepEqual(leerRango("bytes=900-5000", 1000), { inicio: 900, fin: 999 });
+  assert.deepEqual(leerRango("bytes=-5000", 1000), { inicio: 0, fin: 999 });
+  assert.equal(leerRango(null, 1000), null);
+  assert.equal(leerRango("bytes=0-1,5-9", 1000), null, "varios rangos: se sirve entero");
+  assert.equal(leerRango("bytes=-", 1000), null);
+  assert.equal(leerRango("bytes=1000-", 1000), "invalido");
+  assert.equal(leerRango("bytes=5-2", 1000), "invalido");
+});
