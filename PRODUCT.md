@@ -81,7 +81,7 @@ La definición exacta está en `supabase/migrations/` (esto es el resumen). Día
 
 ## Fases
 0. ✅ Cuentas con el email del bar: Cloudflare (Workers + Turnstile), Supabase y Resend. El repo va en el GitHub de Javi (sirve para su portfolio). Repo base con Next.js estático desplegado en Cloudflare.
-1. ✅ Diseño: Javi pidió no elegir entre 3 direcciones. Hay **una** dirección implementada (ver DESIGN.md), ya con fotos y vídeo sacados del material real. Pendiente: fotos de más platos y el paso de tipografía.
+1. ✅ Diseño: rediseño visual (12/2026) con la dirección "Casa de comidas con oficio", elegida entre 3 prototipos, con la tipografía Ibarra Real Nova + Libre Franklin y el logotipo tipográfico (ver DESIGN.md y `docs/rediseno/`). Pendiente: fotos de más platos.
 2. ✅ Base de datos + Edge Functions de reservas.
 3. ✅ Formulario de reserva público (`/reservar/`).
 4. ✅ Panel del dueño + PWA + Web Push + email. Probado en el móvil de Javi (11/12/2026).

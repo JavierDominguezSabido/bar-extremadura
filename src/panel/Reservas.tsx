@@ -17,6 +17,7 @@ import { esFecha, fechaCorta, haceCuanto, hhmm, isodow, masDias, nombreDia } fro
 import { enlaceLlamar, enlaceWhatsApp, telefonoLegible, textoWhatsApp, type TipoMensaje } from "@/lib/panel/whatsapp";
 import { DIAS_SEMANA } from "@/lib/panel/validar-ajustes";
 import type { Estado, Reserva, Turno } from "@/lib/panel/tipos";
+import { Icono } from "./iconos";
 
 type Accion = { r: Reserva; tipo: "rechazar" | "cancelar" | "recuperar" };
 type Hecho = { r: Reserva; titulo: string; mensaje: TipoMensaje | null };
@@ -459,7 +460,7 @@ function TarjetaReserva({ r, pasado, editable, destacada, turnosPorId, ocupado, 
           <button type="button" className="pnl-btn" onClick={() => onAccion({ r, tipo: "recuperar" })}>Recuperar</button>
         )}
         {editable && !anulada && <button type="button" className="pnl-btn" onClick={() => onEditar(r)}>Cambiar</button>}
-        {llamar && <a className="pnl-btn" href={llamar}>📞 Llamar</a>}
+        {llamar && <a className="pnl-btn" href={llamar}><Icono nombre="llamar" /> Llamar</a>}
         {wa && <a className="pnl-btn" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
       </div>
       {!wa && <p className="pnl-meta">Este teléfono no sirve para WhatsApp.</p>}

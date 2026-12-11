@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "./supabase";
+import { Logotipo } from "@/web/Logotipo";
 
 export function Restablecer() {
   const [listo, setListo] = useState<"esperando" | "si" | "no">("esperando");
@@ -35,6 +36,7 @@ export function Restablecer() {
   return (
     <main className="pnl-pantalla-centrada">
       <div className="pnl-caja">
+        <Logotipo className="pnl-logo" />
         <h1>Contraseña nueva</h1>
         {hecho ? (
           <>

@@ -1,0 +1,13 @@
+/* Logotipo (web, panel y 404). Toma el color del texto que lo rodea. */
+.logo {
+  display: inline-flex; flex-direction: column; align-items: center;
+  font-family: var(--f-serif), Georgia, serif; text-transform: uppercase; line-height: 1;
+  font-size: 1rem; /* todo se escala desde aquí */
+}
+.logo-bar { font-size: 0.62em; letter-spacing: 0.5em; margin-right: -0.5em; }
+.logo-nombre { font-size: 1.32em; font-weight: 600; letter-spacing: 0.14em; margin: 0.12em -0.14em 0.16em 0; }
+.logo-lugar {
+  display: flex; align-items: center; gap: 0.5em; align-self: stretch;
+  font-size: 0.5em; letter-spacing: 0.32em; font-weight: 400;
+}
+.logo-lugar::before, .logo-lugar::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: 0.7; }

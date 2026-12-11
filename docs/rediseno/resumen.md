@@ -1,0 +1,66 @@
+# Rediseño visual · resumen (11/12/2026)
+
+Todo el aspecto del proyecto (web pública, panel, iconos, email e imagen para compartir) pasa a una sola dirección. **El comportamiento no cambia:** la lógica de reservas, panel, avisos y base de datos es la misma y todas las pruebas pasan.
+
+## Qué he elegido y por qué
+- **Dirección: "Casa de comidas con oficio"**, una mezcla de los prototipos. La base clara es la de B (crema de las paredes, mostaza de los manteles), porque es lo que mejor se lee al sol en el móvil y es el bar de verdad. De A me llevo la tipografía sobria en mayúsculas espaciadas y la noche para los postres, que se grabaron sobre negro. De C, la contención: listas en lugar de tarjetas y fotos grandes sin marco. Lo memorable es el **"mantel" mostaza** de la portada y del cierre. Razonamiento completo y tabla comparativa: [decision.md](decision.md).
+- **Tipografía: Ibarra Real Nova + Libre Franklin.** Ibarra recupera los tipos del impresor Joaquín Ibarra (s. XVIII): tradición española, sobria, con oficio. Franklin es una grotesca de cartel muy legible. Son 2 familias y 4 archivos (unos 66 KB), autoalojadas, en subconjunto latino y con `font-display: swap`. Se compararon con Young Serif + Figtree y Cormorant + Public Sans ([captura](tipografia/comparativa-movil.jpg)).
+- **Logotipo** solo tipográfico: "BAR", **EXTREMADURA** espaciada y "Monesterio" entre dos filetes, como la etiqueta de un jamón. El tono viene del rótulo "BAR / EXTREMADURA" del vídeo de postres, sin copiarlo. El icono de la app es la E sobre el mantel mostaza.
+
+## Qué ha cambiado
+- **Portada:** el vídeo del salón a sangre y, debajo, el mantel mostaza con el titular "Comida de casa a pie de carretera", "Reservar mesa", "Cómo llegar" y los datos (4,4 en Google, 10–20 €, martes cerrado). Todo eso cabe en el primer pantallazo del móvil. Después vienen: el jamón en grande, la carta como carta impresa, los postres sobre negro (vídeo a sangre y fotos pegadas, con el poster cambiado del soplete a la piña ya gratinada), el comedor, "¿Vas de camino?" con el teléfono en grande, el horario con puntos de guía, el mapa (que solo se carga al pulsar), las opiniones, el cierre en mostaza y el pie oscuro. La barra fija Reservar · Llamar · WhatsApp se mantiene.
+- **/reservar/, privacidad, aviso legal y 404:** el mismo sistema. El formulario usa las mismas clases y el mismo código, solo con otro aspecto.
+- **Panel:** colores de la marca en claro (crema y tinta) y oscuro (noche y oro), títulos en Ibarra y texto en Franklin a 18 px, la pendiente con borde mostaza grueso, estados siempre con texto, iconos de trazo en la barra inferior en lugar de emojis, hojas con filete mostaza, y login y contraseña nueva con el logotipo. Los tamaños de botones (48/56 px), la hora y las personas en grande no cambian.
+- **Iconos de la PWA y favicon** a partir del logotipo (`npm run marca`, `scripts/imagenes-marca.mjs`, que sustituye a `iconos-panel.mjs`).
+- **Email de reserva nueva** con la marca y compatible con Gmail: tablas, estilos en línea y sin fuentes ni imágenes externas. Mismos datos y mismos tests.
+- **Imagen para compartir** (`public/og.jpg`, 1200×630) con el comedor y el logotipo.
+- **Documentos:** DESIGN.md reescrito con las decisiones reales, y PRODUCT.md y AGENTS.md actualizados.
+
+## Capturas
+| | Antes | Después |
+|---|---|---|
+| Portada, móvil | [antes/web-movil.jpg](antes/web-movil.jpg) | [despues/web-movil.jpg](despues/web-movil.jpg) · [primer pantallazo](despues/web-movil-pantalla.jpg) |
+| Portada, ordenador | [antes/web-ordenador.jpg](antes/web-ordenador.jpg) | [despues/web-ordenador.jpg](despues/web-ordenador.jpg) |
+| Portada, tableta | — | [despues/web-tableta.jpg](despues/web-tableta.jpg) |
+| /reservar/, móvil | [antes/reservar-movil.jpg](antes/reservar-movil.jpg) | [despues/reservar-movil.jpg](despues/reservar-movil.jpg) |
+| Panel, móvil | [antes/panel-movil.jpg](antes/panel-movil.jpg) | [claro](despues/panel-movil.jpg) · [oscuro](despues/panel-movil-oscuro.jpg) · [login](despues/panel-login-pantalla.jpg) · [ajustes](despues/panel-ajustes-movil.jpg) · [avisos](despues/panel-avisos-movil.jpg) |
+| Otros | — | [privacidad](despues/privacidad-movil.jpg) · [404](despues/404-movil-pantalla.jpg) · [email](despues/email-movil.jpg) · [icono](despues/icono-panel.png) · [Open Graph](despues/og.jpg) |
+
+Prototipos: [prototipos/](prototipos/) (A, B y C en móvil, primer pantallazo y ordenador).
+
+## Skills usadas y en qué paso
+| Paso | Skill |
+|---|---|
+| Elegir y documentar la dirección (referencias reales buscadas en internet: Lucero, Eleven Madison Park, Otoño de Tres Tipos Gráficos) | `website-design:web-design-system` |
+| Plan de secciones y textos de la portada | `website-design:landing-page` |
+| Plan de diseño revisado contra los tópicos (quitar antetítulos en mayúsculas, cadenas con puntos medios y números decorativos) e implementación de la web y el panel | `frontend-design:frontend-design` |
+| Revisión en móvil (375), tableta (768) y ordenador (1280 y 1440), con teclado, tema oscuro del panel y estados del formulario y las hojas | `ui-design-review:ui-review` |
+| Comparación con sistemas de reserva reales (OpenTable, TheFork) | `ui-design-review:ui-compare` |
+| Arreglos de la revisión | `ui-design-review:ui-polish` |
+
+UXKIN no se usó (es de pago y no está conectado).
+
+## Revisión de UI: qué salió y qué se hizo
+- **Arreglado:** los enlaces del pie tenían un área táctil de menos de 44 px. En tableta, los postres salían a pantalla completa uno tras otro (ahora van 3 en fila). La tapa del mapa era una caja vacía de 300 px que parecía sin terminar (ahora mide 160 px).
+- **Comprobado:** el foco con teclado es visible (anillo de 3 px en tinta, oro sobre oscuro). El contraste AA de todos los pares de color está en la tabla de DESIGN.md (texto ≥4,5:1, bordes de campos ≥3:1; la mostaza nunca va como texto sobre crema). El formulario funciona igual: día → hora → datos → Turnstile → "Pedir mesa…". La hoja "Cambiar reserva" del panel se ve bien en oscuro.
+- **Se queda así a propósito:** en el panel, a 375 px, la etiqueta "PENDIENTE" baja a la línea de debajo de la hora: no cabe junto a una hora de 1,75rem y "4 personas" sin encoger lo que más importa.
+- **Comparación (ui-compare):** OpenTable y TheFork piden personas, fecha y hora y luego los datos, pero OpenTable abre su web en otra pestaña. Aquí todo pasa en la misma página y en el mismo orden, y el botón final resume la reserva ("Pedir mesa · sáb 12 dic · 13:30 · 2 p."). La diferencia que hay que mantener es que la reserva queda **pendiente** y se confirma por WhatsApp: la pantalla final lo dice claramente. No he abierto pantallas reales de esos productos (sin UXKIN): la comparación sale de sus guías de integración.
+
+## Comprobaciones (todas en verde)
+`npm run lint` · `npm run typecheck` · `npm run test:panel` (16) · `npm run test:funciones:unidad` (10) · `npm run db:test` (409) · `npm run test:concurrencia` · `npm run test:realtime` · `npm run test:funciones` con `SERVE_LOG` (44) · `npm run build` y la web servida con `wrangler dev` (/, /reservar/, /panel/, 404, fuentes, og.jpg).
+
+## Producción
+Ver el apartado "Despliegue" al final (se completa después de subir).
+
+## Qué no he podido hacer
+- **Ver la web en un móvil de verdad** (sol, 4G flojo, iPhone y Android): las capturas son de Chrome con la pantalla del móvil simulada.
+- **Probar el email nuevo en Gmail real:** se renderizó en el navegador. El primer email de una reserva real (o una de prueba tuya) es la prueba de verdad.
+- **Fotos de más platos:** siguen faltando (carrilladas, presa, pulpo…). La carta funciona sin ellas.
+
+## Qué tienes que probar tú en el móvil
+1. Abrir la web desde Google Maps: que en el primer pantallazo se vea el salón, "Reservar mesa" y la barra de abajo, y que se lea bien al sol.
+2. Que el vídeo del salón y el de la piña arranquen solos (y no con ahorro de datos).
+3. Hacer una reserva de prueba de principio a fin y mirar el **email** en Gmail (en el móvil y en el ordenador). Después, rechazarla desde el panel.
+4. El panel instalado: el **icono nuevo** puede tardar en cambiar. Si sigue saliendo "BE", borra la app de la pantalla de inicio y vuelve a añadirla (los avisos hay que activarlos otra vez en ese caso).
+5. El panel en modo oscuro (de noche) y en claro: que se lean bien "PENDIENTE", Confirmar y la hora.
+6. Compartir el enlace de la web por WhatsApp para ver la imagen nueva (WhatsApp guarda en caché la anterior durante un tiempo).

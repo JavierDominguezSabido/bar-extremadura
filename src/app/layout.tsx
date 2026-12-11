@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { BAR } from "@/web/datos";
+import { sans, serif } from "./fuentes";
+import "./marca.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(BAR.web),
@@ -16,7 +18,11 @@ export const metadata: Metadata = {
     siteName: "Bar Extremadura",
     title: "Bar Extremadura · Monesterio",
     description: "Cocina extremeña y jamón de Monesterio. Reserva mesa online.",
-    images: [{ url: "/media/portada-1600.webp", width: 1600, height: 900, alt: "Comedor del Bar Extremadura" }],
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Bar Extremadura, Monesterio: el comedor con manteles mostaza" }],
+  },
+  icons: {
+    icon: [{ url: "/icono-32.png", sizes: "32x32", type: "image/png" }, { url: "/icono-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   formatDetection: { telephone: false },
   // Hasta el lanzamiento (datos del titular en el aviso legal),
@@ -27,7 +33,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#24382a",
+  themeColor: "#f6eedc",
 };
 
 // Raíz mínima: cada parte (web pública, panel) pone sus propios estilos.
@@ -35,7 +41,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es">
+    <html lang="es" className={`${serif.variable} ${sans.variable}`}>
       <body style={{ margin: 0 }}>{children}</body>
     </html>
   );

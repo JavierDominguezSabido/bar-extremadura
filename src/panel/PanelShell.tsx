@@ -9,6 +9,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { Contexto, useToast, type ContextoPanel } from "./ui";
 import { Login } from "./Login";
+import { Icono } from "./iconos";
 import { desactivarAvisos, registrarServiceWorker, resincronizarAvisos } from "./push";
 import { diaDelPanel, hoyEnMadrid } from "@/lib/panel/fechas";
 import { leerError } from "@/lib/panel/errores";
@@ -105,9 +106,9 @@ export function PanelShell({ children }: { children: ReactNode }) {
 function NavInferior({ ruta }: { ruta: string }) {
   const r = ruta.endsWith("/") ? ruta : ruta + "/";
   const items = [
-    { href: "/panel/", texto: "Reservas", icono: "📋", activo: r === "/panel/" },
-    { href: "/panel/ajustes/", texto: "Ajustes", icono: "⚙️", activo: r.startsWith("/panel/ajustes/") },
-    { href: "/panel/avisos/", texto: "Avisos", icono: "🔔", activo: r.startsWith("/panel/avisos/") },
+    { href: "/panel/", texto: "Reservas", icono: "reservas" as const, activo: r === "/panel/" },
+    { href: "/panel/ajustes/", texto: "Ajustes", icono: "ajustes" as const, activo: r.startsWith("/panel/ajustes/") },
+    { href: "/panel/avisos/", texto: "Avisos", icono: "avisos" as const, activo: r.startsWith("/panel/avisos/") },
   ];
   return (
     <nav className="pnl-nav" aria-label="Panel">
@@ -115,7 +116,7 @@ function NavInferior({ ruta }: { ruta: string }) {
         {items.map((i) => (
           <li key={i.href}>
             <Link href={i.href} aria-current={i.activo ? "page" : undefined}>
-              <span className="pnl-nav-icono" aria-hidden="true">{i.icono}</span>
+              <Icono nombre={i.icono} className="pnl-nav-icono" />
               {i.texto}
             </Link>
           </li>
