@@ -256,6 +256,8 @@
 .web-legal li { margin-bottom: 0.4em; }
 .web-no-encontrada { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
 .web.web-no-encontrada .web-marca { color: var(--tinta); }
+/* El crema llega a los bordes: el texto se centra con el relleno, no con max-width */
+.web.web-no-encontrada { max-width: none; padding-inline: max(var(--margen), calc(50% - 360px)); }
 .web-no-encontrada .logo { font-size: 18px; align-self: flex-start; margin-bottom: 40px; }
 
 /* ---- Pantallas grandes ---- */
@@ -266,6 +268,8 @@
 }
 /* Tableta: los tres postres en fila, para que ninguno ocupe la pantalla entera */
 @media (min-width: 600px) and (max-width: 899px) {
+  /* Foto más baja para que el titular y "Reservar mesa" quepan en el primer pantallazo */
+  .web-portada-media { aspect-ratio: auto; height: min(50vw, 40svh); }
   .web-postres { grid-template-columns: repeat(3, 1fr); }
   .web-postres-video { aspect-ratio: 16 / 9; }
   .web .web-postre-ancho { grid-column: auto; }

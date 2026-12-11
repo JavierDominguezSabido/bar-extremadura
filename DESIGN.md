@@ -43,7 +43,7 @@ Solo tipográfico (`src/web/Logotipo.tsx`, estilos en `src/app/marca.css`): "BAR
 ## Componentes de la web
 - **Botones** de 54 px (46 px el de la cabecera): principal (tinta), borde (contorno de 2 px en tinta). Texto que dice lo que pasa ("Reservar mesa", "Cómo llegar").
 - **Cabecera** en noche con el logotipo en hueso; desde 900 px, enlaces Carta, Postres, Horario, Dónde estamos y "Reservar".
-- **Portada:** vídeo del salón a sangre (sobre la foto `portada`) y debajo, sobre noche, el titular, los botones y una tabla de 3 datos (4,4 en Google, 10–20 €, martes cerrado). En el primer pantallazo del móvil (375×812) caben el titular, "Reservar mesa" y la barra fija. Desde 900 px, foto o vídeo a la izquierda (58 %) y el texto a la derecha.
+- **Portada:** vídeo del salón a sangre (sobre la foto `portada`) y debajo, sobre noche, el titular, los botones y una tabla de 3 datos (4,4 en Google, 10–20 €, martes cerrado). En el primer pantallazo del móvil (375×812) caben el titular, "Reservar mesa" y la barra fija. En tableta (600–899 px) la foto se limita a `min(50vw, 40svh)` de alto para que también quepan el titular y los botones. Desde 900 px, foto o vídeo a la izquierda (58 %) y el texto a la derecha.
 - **Jamón:** foto grande a sangre con el nombre del producto.
 - **Carta:** lista con puntos entre plato y plato (2 columnas desde 600 px). Sin precios hasta que el dueño pase la carta.
 - **Postres (noche):** vídeo de la piña a sangre (poster: la piña ya gratinada) y 3 fotos pegadas (en el móvil, el brownie a lo ancho y 2 en fila; en tableta, 3 en fila; en ordenador, dentro del ancho de la página: texto y vídeo en 16:9 arriba, sin recortarlo ni ampliarlo, y las 3 fotos en fila debajo con aire hasta el comedor).
@@ -51,7 +51,7 @@ Solo tipográfico (`src/web/Logotipo.tsx`, estilos en `src/app/marca.css`): "BAR
 - **Pie** en noche con el logotipo, contacto y enlaces legales (áreas táctiles de 44 px).
 - **Barra fija** en el móvil (hasta 900 px): Reservar (hueso) · Llamar · WhatsApp sobre noche.
 - **Formulario de reserva:** pasos separados por puntos de carta, opciones de 56 px en loza con borde de 2 px (seleccionada = tinta), contador con botones cuadrados de 56 px y aviso/error con filete a la izquierda. El comportamiento no cambia.
-- **404 y legales:** mismo sistema (el 404 lleva el logotipo).
+- **404 y legales:** mismo sistema (el 404 lleva el logotipo y el crema llega a los bordes en cualquier ancho).
 
 ## Fotos y vídeos (12/2026)
 El material son 4 vídeos 4K en `material/` (no se suben): `salon extremadura nuevo.mov`, `postre final extremadura.mov`, `mouse 1.mov` y `mouse 2.mov`. Las fotos son fotogramas sacados con ffmpeg (`winget install Gyan.FFmpeg`) y guardados como JPG en `material/` con su clave:

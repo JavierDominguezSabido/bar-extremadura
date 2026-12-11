@@ -61,6 +61,8 @@ Javi vio la versión publicada y pidió dos cambios:
 - **"El vídeo se ve demasiado aumentado en PC y queda muy pegado a lo de abajo".** En ordenador el vídeo de la piña ocupaba media pantalla de alto y se recortaba para llenarla. Ahora va en 16:9 (sin recortar ni ampliar) al lado del texto, dentro del ancho de la página, con las 3 fotos en fila debajo y 88 px de aire antes del comedor, que también va dentro del ancho y con su propio margen.
 - Capturas nuevas en `despues/` (web-movil, web-movil-pantalla, web-ordenador, web-tableta, reservar-movil, og.jpg, icono-panel.png); las de la primera versión en mostaza se reemplazaron.
 
+- **Revisión de UI de la versión oscura** (`ui-review` en producción, 375/768/1440 px y teclado): contraste de 8:1 a 15:1 y foco visible. Se arreglaron dos cosas: el 404 en ordenador era una franja crema con blanco a los lados, y en tableta la foto de la portada dejaba "Reservar mesa" debajo de la barra (ahora mide `min(50vw, 40svh)`). Queda sin tocar, por gusto: en ordenador grande el logotipo de la cabecera y el del pie no están alineados.
+
 ## Qué no he podido hacer
 - **Ver la web en un móvil de verdad** (sol, 4G flojo, iPhone y Android): las capturas son de Chrome con la pantalla del móvil simulada.
 - **Probar el email nuevo en Gmail real:** se renderizó en el navegador. El primer email de una reserva real (o una de prueba tuya) es la prueba de verdad.
