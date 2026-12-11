@@ -8,7 +8,7 @@
 > - ✅ Remoto (6.3) aplicado el 29/11. Variables de build: ya no hacen falta (el build de Cloudflare usa los valores públicos de `PRODUCCION` en `src/lib/env-publico.ts`; la preview de esta rama fallaba por eso).
 > - ✅ Fusionada en `main` en 12/2026 junto con la web pública y el formulario (Javi autorizó hacerlo sin esperar).
 > - ✅ Prueba en el móvil (6.4) hecha por Javi el 11/12/2026 en producción, con una reserva real desde la web (email + push): "todo funciona correctamente".
-> - ⏳ Falta: borrar las reservas "PRUEBA" de producción (con el OK de Javi).
+> - ✅ Limpieza (11/12/2026, con el OK de Javi): borradas las 3 reservas de prueba ("PRUEBA tiempo real", "prueba", "Prueba"); no había suscripciones de preview. Comprobado: 0 y 0.
 
 Punto de partida (fase 2, ya en producción):
 - `authenticated` tiene CRUD en `turnos`, `cierres`, `reservas` y `push_suscripciones`, y SELECT/UPDATE en `ajustes`. La RLS lo limita al dueño (`private.es_dueno()` = `app_metadata.rol = 'dueno'`). `anon` no tiene nada.
@@ -384,7 +384,7 @@ src/lib/env-publico.ts             qué NEXT_PUBLIC_* se permiten y con qué for
 - [x] Llamar → abre el marcador con el número.
 - [x] Ajustes: intentar guardar un turno imposible (sale el mensaje y no se guarda). Cerrar hoy → reabrir.
 - [x] Al sol: se lee bien y los botones se aciertan con el pulgar.
-- [ ] **Limpieza** (con tu OK, por `db query --remote`, porque el dueño no puede borrar):
+- [x] **Limpieza** (con tu OK, por `db query --remote`, porque el dueño no puede borrar):
   ```sql
   -- 1. Ver qué se va a borrar
   select id, fecha, hora, nombre, origen, estado from public.reservas where nombre ilike 'PRUEBA%';
