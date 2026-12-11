@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { supabase } from "./supabase";
 import { leerError } from "@/lib/panel/errores";
+import { Logotipo } from "@/web/Logotipo";
 
 export function Login({ sinAcceso }: { sinAcceso?: boolean }) {
   const [email, setEmail] = useState("");
@@ -38,8 +39,9 @@ export function Login({ sinAcceso }: { sinAcceso?: boolean }) {
   return (
     <main className="pnl-pantalla-centrada">
       <div className="pnl-caja">
+        <Logotipo className="pnl-logo" />
         <h1>Reservas</h1>
-        <p className="pnl-suave">Bar Extremadura · panel del dueño</p>
+        <p className="pnl-suave">Panel del dueño</p>
         {modo === "enviado" ? (
           <>
             <p role="status">Si ese email tiene cuenta, te hemos mandado un enlace para poner una contraseña nueva. Ábrelo en este móvil.</p>

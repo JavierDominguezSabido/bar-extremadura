@@ -18,6 +18,7 @@ Web del Bar Extremadura (Paseo de Extremadura, 109, 06260 Monesterio, Badajoz): 
 - **Las previews de Cloudflare usan la base de datos de PRODUCCIÓN** (en el plan Free de Supabase no hay branching): lo que se prueba en una preview son datos reales.
 - **Worker:** además del keepalive, traduce las precargas de Next por segmento que el export de Next 16.4 guarda con otro nombre (`worker/segmentos-rsc.ts`).
 - **Imágenes:** se optimizan con Sharp con `npm run media` (`scripts/optimizar-imagenes.mjs`: AVIF/WebP + varios tamaños). El script se ejecuta en local, no en el build de Cloudflare (allí no está `material/`), y lo que genera en `public/media/` (más `src/media/manifest.json`) se sube al repo. Nunca se suben originales pesados a `public/`.
+- **Marca:** los iconos (panel y web) y la imagen para compartir (`public/og.jpg`) se generan en local con `npm run marca` (`scripts/imagenes-marca.mjs`, usa Chrome sin ventana) y se suben. Las fuentes van autoalojadas en `src/fonts/` (`next/font/local`): nada de fuentes de servicios externos.
 
 ## Seguridad y secretos
 - Nunca subir secretos al repo. Local: `.env.local` (en `.gitignore`). Edge Functions: `supabase secrets set`.
