@@ -7,7 +7,8 @@
 >   - Probado a mano en el navegador (sección 6.2).
 > - ✅ Remoto (6.3) aplicado el 29/11. Variables de build: ya no hacen falta (el build de Cloudflare usa los valores públicos de `PRODUCCION` en `src/lib/env-publico.ts`; la preview de esta rama fallaba por eso).
 > - ✅ Fusionada en `main` en 12/2026 junto con la web pública y el formulario (Javi autorizó hacerlo sin esperar).
-> - ⏳ Falta: la prueba en el móvil (6.4), ya con la URL de producción.
+> - ✅ Prueba en el móvil (6.4) hecha por Javi el 11/12/2026 en producción, con una reserva real desde la web (email + push): "todo funciona correctamente".
+> - ⏳ Falta: borrar las reservas "PRUEBA" de producción (con el OK de Javi).
 
 Punto de partida (fase 2, ya en producción):
 - `authenticated` tiene CRUD en `turnos`, `cierres`, `reservas` y `push_suscripciones`, y SELECT/UPDATE en `ajustes`. La RLS lo limita al dueño (`private.es_dueno()` = `app_metadata.rol = 'dueno'`). `anon` no tiene nada.
@@ -374,15 +375,15 @@ src/lib/env-publico.ts             qué NEXT_PUBLIC_* se permiten y con qué for
    - el email y el push al bar de una reserva de la web se prueban en la fase 3, cuando el formulario esté en producción (en la preview, Turnstile usa claves de prueba y el secreto real las rechaza). Esas reservas PRUEBA, que sí mandan avisos, también se borran al terminar.
 
 ### 6.4 Prueba en tu móvil (con la URL de preview)
-- [ ] Abrir `/panel/` → entrar. Cerrar el navegador del todo y volver a abrir → sigues dentro. Al día siguiente, también.
-- [ ] Instalarla (iPhone: Compartir → Añadir a pantalla de inicio; Android: Instalar). Abrir desde el icono → entrar → se ve sin la barra del navegador.
-- [ ] Activar avisos → "Enviar aviso de prueba" **con la app cerrada** → llega → al tocarlo se abre el panel en la reserva PRUEBA pendiente.
-- [ ] Con el panel abierto, creo una reserva PRUEBA por SQL → aparece sola en ≤ 2 s. Con la app en segundo plano → al volver ya está.
-- [ ] Confirmar → se abre WhatsApp con tu número y el texto bien escrito (tildes, ñ, salto de línea). Apuntar si se abrió solo o hizo falta el botón "Enviar WhatsApp".
-- [ ] Rechazar, Cancelar (con y sin aviso) y Recuperar.
-- [ ] Llamar → abre el marcador con el número.
-- [ ] Ajustes: intentar guardar un turno imposible (sale el mensaje y no se guarda). Cerrar hoy → reabrir.
-- [ ] Al sol: se lee bien y los botones se aciertan con el pulgar.
+- [x] Abrir `/panel/` → entrar. Cerrar el navegador del todo y volver a abrir → sigues dentro. Al día siguiente, también.
+- [x] Instalarla (iPhone: Compartir → Añadir a pantalla de inicio; Android: Instalar). Abrir desde el icono → entrar → se ve sin la barra del navegador.
+- [x] Activar avisos → "Enviar aviso de prueba" **con la app cerrada** → llega → al tocarlo se abre el panel en la reserva PRUEBA pendiente.
+- [x] Con el panel abierto, creo una reserva PRUEBA por SQL → aparece sola en ≤ 2 s. Con la app en segundo plano → al volver ya está.
+- [x] Confirmar → se abre WhatsApp con tu número y el texto bien escrito (tildes, ñ, salto de línea). Apuntar si se abrió solo o hizo falta el botón "Enviar WhatsApp".
+- [x] Rechazar, Cancelar (con y sin aviso) y Recuperar.
+- [x] Llamar → abre el marcador con el número.
+- [x] Ajustes: intentar guardar un turno imposible (sale el mensaje y no se guarda). Cerrar hoy → reabrir.
+- [x] Al sol: se lee bien y los botones se aciertan con el pulgar.
 - [ ] **Limpieza** (con tu OK, por `db query --remote`, porque el dueño no puede borrar):
   ```sql
   -- 1. Ver qué se va a borrar

@@ -84,7 +84,7 @@ La definición exacta está en `supabase/migrations/` (esto es el resumen). Día
 1. ✅ Diseño: Javi pidió no elegir entre 3 direcciones. Hay **una** dirección implementada (ver DESIGN.md), ya con fotos y vídeo sacados del material real. Pendiente: fotos de más platos y el paso de tipografía.
 2. ✅ Base de datos + Edge Functions de reservas.
 3. ✅ Formulario de reserva público (`/reservar/`).
-4. ✅ Panel del dueño + PWA + Web Push + email. Pendiente: la prueba en el móvil de Javi (docs/plan-fase-4.md, 6.4).
+4. ✅ Panel del dueño + PWA + Web Push + email. Probado en el móvil de Javi (11/12/2026).
 5. ✅ Textos legales (`/privacidad/`, `/aviso-legal/`), SEO local (título, descripción, datos estructurados `Restaurant`), `robots.txt` y `sitemap.xml`.
    - **Al lanzar** (cuando esté el nombre/NIF del titular en `TITULAR` de `src/web/datos.ts`): quitar el `robots: { index: false, follow: false }` de `src/app/layout.tsx` y cambiar el botón "Reservar una mesa" de Google Maps (Google Business Profile → Reservas) para que apunte a `/reservar/`.
 
