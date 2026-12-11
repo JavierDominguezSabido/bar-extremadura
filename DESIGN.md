@@ -37,7 +37,7 @@ Solo tipográfico (`src/web/Logotipo.tsx`, estilos en `src/app/marca.css`): "BAR
 - `npm run marca` (`scripts/imagenes-marca.mjs`) genera con Chrome sin ventana y Sharp los iconos del panel (`public/panel/`), los de la web (`public/icono-32.png`, `icono-192.png`, `apple-touch-icon.png`) y la imagen para compartir `public/og.jpg` (1200×630: el comedor y el logotipo sobre noche). Se ejecuta en local y los archivos se suben.
 
 ## Forma
-- Esquinas casi rectas (3 px en la web, como un rótulo; 6 px en el panel). Sin sombras decorativas en la web.
+- Esquinas casi rectas en la web (3 px, como un rótulo); el panel va aparte (ver Panel del dueño). Sin sombras decorativas en la web.
 - Espaciado: márgenes laterales de 20 px (móvil), 32 px (≥600) y 48 px (≥900); secciones de 56 px (móvil) a 88 px (ordenador); ancho máximo de 1180 px (fotos a sangre hasta 1440 px).
 
 ## Componentes de la web
@@ -81,16 +81,16 @@ Después, `npm run media` genera `public/media/` y `src/media/manifest.json`. `<
 - Accesibilidad: contraste AA, textos legibles al sol (mucha gente lo mira en la calle o en el coche), botones grandes, labels en el formulario, foco visible.
 - Idioma: español.
 
-## Panel del dueño
-- App sencilla y clara, pensada para usarla rápido en el móvil durante el servicio. Prioridad: ver las reservas de hoy y confirmar con un toque. La marca se aplica sin restar rapidez.
-- **Claro (referencia):** fondo crema `#f4ecd9`, tarjetas loza, texto tinta, botón principal tinta. **Oscuro** (`prefers-color-scheme`): fondo noche `#15110d`, tarjetas `#1f1914`, texto hueso y botón principal oro con texto noche. Todos los pares de texto pasan AA (ver los comentarios de `panel.css`).
-- Títulos (día, secciones, hojas) en Ibarra; todo lo demás en Libre Franklin a 18 px. Hora (1,75rem) y personas (1,35rem) grandes, en cifras tabulares.
-- **Tarjeta de reserva** (limpieza 12/2026): hora y personas arriba; nombre con la etiqueta de estado a la derecha; teléfono, comentario y de dónde viene ("pedida por la web" / "apuntada por teléfono") en pequeño. Solo lo que hay que decidir va en grande: en una pendiente, **Rechazar | Confirmar** (Confirmar más ancho). Lo demás (Llamar, WhatsApp, Cambiar, Cancelar o Recuperar) va en una fila de iconos con texto al pie de la tarjeta, sin cajas, de 60 px de alto; Cancelar en rojo.
-- **Pendiente:** franja mostaza de 6 px a la izquierda y etiqueta "PENDIENTE". Confirmada: etiqueta verde "CONFIRMADA". Los estados siempre llevan texto, no solo color.
-- Arriba de Reservas: flechas de trazo para cambiar de día, "Pendientes en otros días" como botones redondos con el número, y el estado de la web en una línea. Los avisos informativos van en crema tostado con filete mostaza (nada de azul).
-- Botones de 48 px (56 px los principales: Confirmar, Entrar, Guardar). Esquinas de 6 px.
-- Barra inferior con Reservas · Ajustes · Avisos: iconos de trazo (`src/panel/iconos.tsx`, sin emojis) y la pestaña activa marcada con una línea mostaza arriba. Confirmaciones y formularios en hojas inferiores (`<dialog>`) con filete mostaza arriba.
-- Login y "Contraseña nueva" con el logotipo. Iconos de la app y colores del manifest de la marca (ver Logotipo).
+## Panel del dueño ("Grafito", 12/2026)
+Elegido por Javi entre 3 propuestas (A Blanco, B Grafito, C Piedra; capturas en `docs/rediseno/panel/`). El panel no lleva los colores de la web: es una herramienta y tiene que ser minimalista. Referencia: los patrones de las apps del iPhone (listas agrupadas, hojas inferiores, acciones en círculos como en Contactos); no se pudo abrir el artículo de diseño de OpenTable para comprobar el suyo.
+- **Oscuro (referencia, `prefers-color-scheme`):** fondo `#0e0e0f`, grupos `#1a1a1c`, texto `#f4f4f5`, secundario `#9a9aa0` (6,2:1), botón principal blanco roto con texto negro. **Claro:** fondo `#f2f2f3`, grupos blancos, texto `#111`, secundario `#6b6b70` (5,3:1), botón principal negro. Un solo acento, ámbar, para lo pendiente (`#e6b450` en oscuro, `#875500` en claro, ≥5:1); verde solo en la barra de aforo y rojo para cancelar/rechazar. Los valores y contrastes están en `src/app/panel/panel.css`.
+- Todo en Libre Franklin (títulos en 600); Ibarra solo en el logotipo del login. Texto de 18 px, hora en 1,35rem con cifras tabulares, "Hoy" en 2rem.
+- **Reservas:** arriba el día y dos flechas redondas; debajo, una píldora con "N por confirmar · N personas" y otra por cada día con pendientes. Secciones con título pequeño en mayúsculas: **Por confirmar** (solo si hay), cada turno con "12 de 40" y una barra fina de aforo, y anuladas plegadas.
+- **Fila de reserva:** hora a la izquierda; nombre, personas y comentario entre comillas; flecha a la derecha. Se toca para abrir el **detalle** (hoja inferior): datos (teléfono, email, comentario, de dónde viene) y acciones en círculos de 56 px: Llamar, WhatsApp, Cambiar y Cancelar (o Rechazar / Recuperar). Las pendientes llevan además **Rechazar | Confirmar** a la vista, que es lo único que corre prisa. Las confirmaciones de cada acción son las de siempre.
+- Botones en píldora de 48 px (56 px los principales), sin bordes: relleno gris el secundario. Grupos y hojas con esquinas de 16–22 px. Sin sombras salvo el botón "+" de nueva reserva.
+- **Pendiente:** punto y texto "Pendiente" en ámbar. Los estados siempre llevan texto.
+- Barra inferior con Reservas · Ajustes · Avisos (iconos de trazo de `src/panel/iconos.tsx`); la pestaña activa, en el color del texto.
+- Login y "Contraseña nueva" con el logotipo. Manifest y `themeColor` en grafito.
 
 ## Email de reserva nueva
 `supabase/functions/_shared/avisos-plantillas.ts`: tablas y estilos en línea (Gmail), sin fuentes web ni imágenes (Georgia hace de Ibarra). Fondo crema, caja loza con filete mostaza arriba, logotipo en texto, etiqueta "PENDIENTE", tabla de datos con puntos y botón "Abrir el panel" en tinta. Los datos y los tests son los mismos que antes.

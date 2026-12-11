@@ -40,6 +40,7 @@ export function Reservas() {
   const [accion, setAccion] = useState<Accion | null>(null);
   const [hecho, setHecho] = useState<Hecho | null>(null);
   const [formulario, setFormulario] = useState<{ reserva?: Reserva } | null>(null);
+  const [detalle, setDetalle] = useState<Reserva | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
   const fechaRef = useRef(fecha);
@@ -174,31 +175,34 @@ export function Reservas() {
     return [...m];
   }, [datos]);
 
-  const props = { hoy, pasado, editable, destacada: destacada ?? reservaUrl, turnosPorId, ocupado, onAccion: setAccion,
-    onConfirmar: (r: Reserva) => cambiar(r, "confirmada", "confirmar", "Reserva confirmada"),
-    onEditar: (r: Reserva) => setFormulario({ reserva: r }) };
+  const confirmar = (r: Reserva) => cambiar(r, "confirmada", "confirmar", "Reserva confirmada");
+  const props = { pasado, destacada: destacada ?? reservaUrl, turnosPorId, ocupado, onAccion: setAccion,
+    onConfirmar: confirmar, onAbrir: setDetalle };
+  const pendientesHoy = dia?.pendientes.length ?? 0;
 
   return (
     <>
       <header className="pnl-cab">
         <div className="pnl-cab-fila">
-          <button type="button" className="pnl-btn pnl-btn-icono pnl-btn-fantasma" aria-label="Día anterior" onClick={() => irA(masDias(fecha, -1))}><Icono nombre="anterior" /></button>
           <div className="pnl-cab-dia">
-            <strong>{nombreDia(fecha, hoy)}</strong>
+            <h1>{nombreDia(fecha, hoy)}</h1>
             <span>{fechaCorta(fecha)}</span>
           </div>
-          <button type="button" className="pnl-btn pnl-btn-icono pnl-btn-fantasma" aria-label="Día siguiente" onClick={() => irA(masDias(fecha, 1))}><Icono nombre="siguiente" /></button>
+          <div className="pnl-cab-flechas">
+            <button type="button" className="pnl-btn-redondo" aria-label="Día anterior" onClick={() => irA(masDias(fecha, -1))}><Icono nombre="anterior" /></button>
+            <button type="button" className="pnl-btn-redondo" aria-label="Día siguiente" onClick={() => irA(masDias(fecha, 1))}><Icono nombre="siguiente" /></button>
+          </div>
         </div>
         <div className="pnl-estado-conexion">
-          {fecha !== hoy && <button type="button" className="pnl-btn pnl-btn-fantasma" style={{ minHeight: 36 }} onClick={() => irA(hoy)}>Volver a hoy</button>}
-          <label className="pnl-btn pnl-btn-fantasma" style={{ minHeight: 36, position: "relative" }}>
+          {fecha !== hoy && <button type="button" className="pnl-enlace" onClick={() => irA(hoy)}>Volver a hoy</button>}
+          <label className="pnl-enlace" style={{ position: "relative" }}>
             Elegir día
             <input type="date" value={fecha} aria-label="Elegir día"
               style={{ position: "absolute", inset: 0, opacity: 0, minHeight: 0, width: "100%" }}
               onChange={(e) => esFecha(e.target.value) && irA(e.target.value)} />
           </label>
           <span>
-            {actualizado ? `Actualizado a las ${actualizado.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}` : ""}
+            {actualizado ? `Actualizado ${actualizado.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}` : ""}
             {!conectado && actualizado && <span className="pnl-desconectado"> · sin aviso en directo</span>}
           </span>
         </div>
@@ -214,48 +218,53 @@ export function Reservas() {
 
         {datos && dia && (
           <>
-            {otrosDias.length > 0 && (
-              <div className="pnl-otros-dias">
-                <span className="pnl-suave">Pendientes en otros días</span>
-                <div className="pnl-fila-botones">
-                  {otrosDias.map(([f, n]) => (
-                    <button key={f} type="button" className="pnl-btn pnl-btn-chip" onClick={() => irA(f)}>
-                      {nombreDia(f, hoy)} {fechaCorta(f)} <span className="pnl-nav-numero">{n}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div className="pnl-resumen">
+              <span className="pnl-chip-info"><b>{pendientesHoy}</b> por confirmar · {dia.personas} {dia.personas === 1 ? "persona" : "personas"}</span>
+              {otrosDias.map(([f, n]) => (
+                <button key={f} type="button" className="pnl-chip-info" onClick={() => irA(f)}
+                  aria-label={`${n} por confirmar el ${nombreDia(f, hoy)} ${fechaCorta(f)}`}>
+                  {nombreDia(f, hoy)} {fechaCorta(f)}: <b>{n}</b>
+                </button>
+              ))}
+            </div>
 
             {!pasado && <CierresDelDia fecha={fecha} datos={datos} onCambio={cargar} />}
 
-            <div className="pnl-seccion">
-              <h2>Pendientes ({dia.pendientes.length})</h2>
-              <span className="pnl-suave pnl-num">{dia.personas} personas en total</span>
-            </div>
-            {dia.pendientes.length === 0 && <p className="pnl-vacio">No hay ninguna pendiente.</p>}
-            {dia.pendientes.map((r) => <TarjetaReserva key={r.id} r={r} {...props} />)}
-
-            {dia.turnos.map((g) => (
-              <section key={g.turno.id}>
-                <div className="pnl-seccion">
-                  <h2>{g.turno.nombre}</h2>
-                  <span className={`pnl-resumen-turno pnl-num ${g.ocupadas >= g.turno.max_personas ? "pnl-lleno" : ""}`}>
-                    {g.ocupadas} de {g.turno.max_personas} personas{g.ocupadas > g.turno.max_personas ? " (por encima del aforo)" : ""}
-                  </span>
-                </div>
-                {g.reservas.length === 0 && <p className="pnl-vacio">Ninguna confirmada.</p>}
-                {g.reservas.map((r) => <TarjetaReserva key={r.id} r={r} {...props} />)}
+            {pendientesHoy > 0 && (
+              <section>
+                <div className="pnl-seccion"><h2>Por confirmar</h2></div>
+                <div className="pnl-grupo">{dia.pendientes.map((r) => <FilaReserva key={r.id} r={r} {...props} />)}</div>
               </section>
-            ))}
+            )}
+
+            {dia.turnos.map((g) => {
+              const lleno = g.ocupadas >= g.turno.max_personas;
+              return (
+                <section key={g.turno.id}>
+                  <div className="pnl-seccion">
+                    <h2>{g.turno.nombre}</h2>
+                    <span className={`pnl-num ${lleno ? "pnl-lleno" : ""}`}>
+                      {g.ocupadas} de {g.turno.max_personas}{g.ocupadas > g.turno.max_personas ? " (por encima del aforo)" : lleno ? " · lleno" : ""}
+                    </span>
+                  </div>
+                  <div className={`pnl-aforo ${lleno ? "pnl-aforo-lleno" : ""}`} aria-hidden="true">
+                    <i style={{ width: `${Math.min(100, (g.ocupadas / Math.max(1, g.turno.max_personas)) * 100)}%` }} />
+                  </div>
+                  <div className="pnl-grupo">
+                    {g.reservas.length === 0 && <p className="pnl-vacio">Sin reservas confirmadas</p>}
+                    {g.reservas.map((r) => <FilaReserva key={r.id} r={r} {...props} />)}
+                  </div>
+                </section>
+              );
+            })}
 
             {dia.anuladas.length > 0 && (
               <section>
-                <button type="button" className="pnl-btn pnl-btn-ancho" style={{ marginTop: 16 }} aria-expanded={verAnuladas}
+                <button type="button" className="pnl-btn pnl-btn-ancho" style={{ marginTop: 24 }} aria-expanded={verAnuladas}
                   onClick={() => setVerAnuladas(!verAnuladas)}>
                   {verAnuladas ? "Ocultar anuladas" : `Ver anuladas (${dia.anuladas.length})`}
                 </button>
-                {verAnuladas && <div style={{ marginTop: 10 }}>{dia.anuladas.map((r) => <TarjetaReserva key={r.id} r={r} {...props} />)}</div>}
+                {verAnuladas && <div className="pnl-grupo" style={{ marginTop: 12 }}>{dia.anuladas.map((r) => <FilaReserva key={r.id} r={r} {...props} />)}</div>}
               </section>
             )}
           </>
@@ -263,10 +272,20 @@ export function Reservas() {
       </main>
 
       {editable && datos && (
-        <button type="button" className="pnl-btn pnl-btn-primario pnl-btn-grande pnl-flotante" onClick={() => setFormulario({})}>
-          + Nueva reserva
+        <button type="button" className="pnl-flotante" aria-label="Nueva reserva" onClick={() => setFormulario({})}>
+          <Icono nombre="mas" />
         </button>
       )}
+
+      {/* Detalle de una reserva: datos y acciones */}
+      <Hoja abierta={!!detalle} alCerrar={() => setDetalle(null)} titulo={detalle ? `${hhmm(detalle.hora)} · ${detalle.nombre}` : ""}>
+        {detalle && (
+          <DetalleReserva r={detalle} turno={turnosPorId.get(detalle.turno_id)} hoy={hoy} pasado={pasado} editable={editable} ocupado={ocupado}
+            onConfirmar={() => { setDetalle(null); confirmar(detalle); }}
+            onAccion={(tipo) => { setDetalle(null); setAccion({ r: detalle, tipo }); }}
+            onEditar={() => { setDetalle(null); setFormulario({ reserva: detalle }); }} />
+        )}
+      </Hoja>
 
       {/* Confirmaciones de Rechazar / Cancelar / Recuperar */}
       <Hoja abierta={!!accion} alCerrar={() => setAccion(null)}
@@ -419,56 +438,81 @@ function CierresDelDia({ fecha, datos, onCambio }: { fecha: string; datos: Datos
 }
 
 // ---------------------------------------------------------------------
-// Tarjeta de una reserva
+// Fila de una reserva: se toca para ver el detalle. Las pendientes llevan
+// Rechazar | Confirmar a la vista, que es lo único que corre prisa.
 // ---------------------------------------------------------------------
-function TarjetaReserva({ r, pasado, editable, destacada, turnosPorId, ocupado, onAccion, onConfirmar, onEditar }: {
-  r: Reserva; hoy: string; pasado: boolean; editable: boolean; destacada: string | null; turnosPorId: Map<number, Turno>;
-  ocupado: boolean; onAccion: (a: Accion) => void; onConfirmar: (r: Reserva) => void; onEditar: (r: Reserva) => void;
+const ETIQUETA: Record<Estado, string> = { pendiente: "Pendiente", confirmada: "Confirmada", rechazada: "Rechazada", cancelada: "Cancelada" };
+const personas = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
+
+function FilaReserva({ r, pasado, destacada, turnosPorId, ocupado, onAccion, onConfirmar, onAbrir }: {
+  r: Reserva; pasado: boolean; destacada: string | null; turnosPorId: Map<number, Turno>;
+  ocupado: boolean; onAccion: (a: Accion) => void; onConfirmar: (r: Reserva) => void; onAbrir: (r: Reserva) => void;
+}) {
+  const pendiente = r.estado === "pendiente";
+  const anulada = r.estado === "rechazada" || r.estado === "cancelada";
+  const clase = ["pnl-fila", anulada && "pnl-fila-anulada", destacada === r.id && "pnl-fila-destacada"].filter(Boolean).join(" ");
+  return (
+    <article id={`reserva-${r.id}`} className={clase}>
+      <button type="button" className="pnl-fila-abrir" onClick={() => onAbrir(r)}
+        aria-label={`${hhmm(r.hora)}, ${personas(r.personas)}, ${r.nombre}, ${ETIQUETA[r.estado]}. Ver detalles`}>
+        <span className="pnl-hora">{hhmm(r.hora)}</span>
+        <span className="pnl-fila-texto">
+          {(pendiente || anulada) && <span className={`pnl-estado pnl-estado-${pendiente ? "pendiente" : "anulada"}`}>{ETIQUETA[r.estado]}</span>}
+          <span className="pnl-nombre">{r.nombre}</span>
+          <span className="pnl-det">
+            {personas(r.personas)}{pendiente ? ` · ${turnosPorId.get(r.turno_id)?.nombre ?? "Turno"}` : ""}{r.origen === "telefono" ? " · por teléfono" : ""}
+          </span>
+          {r.comentario && <span className="pnl-nota">“{r.comentario}”</span>}
+        </span>
+        <Icono nombre="siguiente" className="pnl-fila-flecha" />
+      </button>
+      {!pasado && pendiente && (
+        <div className="pnl-decidir">
+          <button type="button" className="pnl-btn" onClick={() => onAccion({ r, tipo: "rechazar" })}>Rechazar</button>
+          <button type="button" className="pnl-btn pnl-btn-primario" disabled={ocupado} onClick={() => onConfirmar(r)}>Confirmar</button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function DetalleReserva({ r, turno, hoy, pasado, editable, ocupado, onConfirmar, onAccion, onEditar }: {
+  r: Reserva; turno?: Turno; hoy: string; pasado: boolean; editable: boolean; ocupado: boolean;
+  onConfirmar: () => void; onAccion: (tipo: Accion["tipo"]) => void; onEditar: () => void;
 }) {
   const llamar = enlaceLlamar(r.telefono);
   const wa = enlaceWhatsApp(r.telefono);
   const anulada = r.estado === "rechazada" || r.estado === "cancelada";
-  const clase = ["pnl-tarjeta", r.estado === "pendiente" && "pnl-tarjeta-pendiente", anulada && "pnl-tarjeta-anulada", destacada === r.id && "pnl-tarjeta-destacada"]
-    .filter(Boolean).join(" ");
-  const etiqueta = { pendiente: "Pendiente", confirmada: "Confirmada", rechazada: "Rechazada", cancelada: "Cancelada" }[r.estado];
   return (
-    <article id={`reserva-${r.id}`} className={clase} aria-label={`${hhmm(r.hora)}, ${r.personas} personas, ${r.nombre}, ${etiqueta}`}>
-      <div className="pnl-tarjeta-cab">
-        <span className="pnl-hora">{hhmm(r.hora)}</span>
-        <span className="pnl-personas">{r.personas} {r.personas === 1 ? "persona" : "personas"}</span>
-      </div>
-      <div className="pnl-nombre-fila">
-        <span className="pnl-nombre">{r.nombre}</span>
-        <span className={`pnl-etiqueta pnl-etiqueta-${anulada ? "anulada" : r.estado}`}>{etiqueta}</span>
-      </div>
-      <div className="pnl-meta">
-        <span className="pnl-tel">{telefonoLegible(r.telefono)}</span>{r.email ? ` · ${r.email}` : ""}
-      </div>
-      {r.comentario && <div className="pnl-comentario">{r.comentario}</div>}
-      <div className="pnl-meta">
-        {turnosPorId.get(r.turno_id)?.nombre ?? "Turno"} · {r.origen === "web" ? "pedida por la web" : "apuntada por teléfono"} {haceCuanto(r.created_at)}
-      </div>
-
-      {/* Lo que hay que decidir, en grande; lo demás, en una fila tranquila de iconos con texto */}
-      {!pasado && r.estado === "pendiente" && (
-        <div className="pnl-decidir">
-          <button type="button" className="pnl-btn pnl-btn-peligro pnl-btn-grande" onClick={() => onAccion({ r, tipo: "rechazar" })}>Rechazar</button>
-          <button type="button" className="pnl-btn pnl-btn-primario pnl-btn-grande" disabled={ocupado} onClick={() => onConfirmar(r)}>Confirmar</button>
-        </div>
-      )}
-      <div className="pnl-herramientas">
-        {llamar && <a className="pnl-herramienta" href={llamar}><Icono nombre="llamar" />Llamar</a>}
-        {wa && <a className="pnl-herramienta" href={wa} target="_blank" rel="noopener noreferrer"><Icono nombre="mensaje" />WhatsApp</a>}
-        {editable && !anulada && <button type="button" className="pnl-herramienta" onClick={() => onEditar(r)}><Icono nombre="cambiar" />Cambiar</button>}
+    <>
+      <p className="pnl-detalle-sub">
+        {nombreDia(r.fecha, hoy)} {fechaCorta(r.fecha)} · {personas(r.personas)} · {turno?.nombre ?? "Turno"} · <span className={`pnl-estado-texto pnl-estado-${r.estado}`}>{ETIQUETA[r.estado]}</span>
+      </p>
+      <div className="pnl-redondos">
+        {llamar && <a className="pnl-redondo" href={llamar}><span><Icono nombre="llamar" /></span>Llamar</a>}
+        {wa && <a className="pnl-redondo" href={wa} target="_blank" rel="noopener noreferrer"><span><Icono nombre="mensaje" /></span>WhatsApp</a>}
+        {editable && !anulada && <button type="button" className="pnl-redondo" onClick={onEditar}><span><Icono nombre="cambiar" /></span>Cambiar</button>}
+        {!pasado && r.estado === "pendiente" && (
+          <button type="button" className="pnl-redondo pnl-redondo-peligro" onClick={() => onAccion("rechazar")}><span><Icono nombre="anular" /></span>Rechazar</button>
+        )}
         {!pasado && r.estado === "confirmada" && (
-          <button type="button" className="pnl-herramienta pnl-herramienta-peligro" onClick={() => onAccion({ r, tipo: "cancelar" })}><Icono nombre="anular" />Cancelar</button>
+          <button type="button" className="pnl-redondo pnl-redondo-peligro" onClick={() => onAccion("cancelar")}><span><Icono nombre="anular" /></span>Cancelar</button>
         )}
         {!pasado && anulada && (
-          <button type="button" className="pnl-herramienta" onClick={() => onAccion({ r, tipo: "recuperar" })}><Icono nombre="recuperar" />Recuperar</button>
+          <button type="button" className="pnl-redondo" onClick={() => onAccion("recuperar")}><span><Icono nombre="recuperar" /></span>Recuperar</button>
         )}
       </div>
-      {!wa && <p className="pnl-meta">Este teléfono no sirve para WhatsApp.</p>}
-    </article>
+      {!pasado && r.estado === "pendiente" && (
+        <button type="button" className="pnl-btn pnl-btn-primario pnl-btn-grande pnl-btn-ancho" disabled={ocupado} onClick={onConfirmar}>Confirmar</button>
+      )}
+      <dl className="pnl-datos">
+        <div><dt>Teléfono</dt><dd className="pnl-num">{telefonoLegible(r.telefono)}</dd></div>
+        {r.email && <div><dt>Email</dt><dd>{r.email}</dd></div>}
+        {r.comentario && <div><dt>Comentario</dt><dd>{r.comentario}</dd></div>}
+        <div><dt>{r.origen === "web" ? "Pedida" : "Apuntada"}</dt><dd>{r.origen === "web" ? "por la web" : "por teléfono"}, {haceCuanto(r.created_at)}</dd></div>
+      </dl>
+      {!wa && <p className="pnl-suave">Este teléfono no sirve para WhatsApp.</p>}
+    </>
   );
 }
 

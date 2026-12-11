@@ -11,6 +11,7 @@ const TRAZOS = {
   recuperar: "M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4",
   anterior: "M15 5l-7 7 7 7",
   siguiente: "M9 5l7 7-7 7",
+  mas: "M12 5v14M5 12h14",
 } as const;
 
 export function Icono({ nombre, className }: { nombre: keyof typeof TRAZOS; className?: string }) {
