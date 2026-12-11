@@ -86,7 +86,7 @@
 }
 .web-portada-foto { min-height: min(88svh, 760px); display: flex; align-items: flex-end; }
 .web-portada-img { position: absolute; inset: 0; width: 100%; height: 100% !important; object-fit: cover; }
-.web-portada-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 28 22 / 0.92) 10%, rgb(20 28 22 / 0.35) 60%, transparent); }
+.web-portada-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 28 22 / 0.94) 15%, rgb(20 28 22 / 0.6) 60%, rgb(20 28 22 / 0.4)); }
 .web-portada-texto { position: relative; z-index: 1; max-width: var(--ancho); margin: 0 auto; width: 100%; }
 .web-portada h1 { max-width: 14ch; }
 .web-antetitulo { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.85rem; font-weight: 700; color: var(--ocre); margin-bottom: 0.8em; }
@@ -112,6 +112,19 @@
 .web-plato h3 { margin-bottom: 0.3em; }
 .web-plato p { margin: 0; color: var(--suave); }
 .web-plato:not(:has(img)) { border-left: 5px solid var(--ocre); }
+
+/* Vídeo de portada encima de la foto: aparece cuando ya se está reproduciendo */
+.web-portada-video { opacity: 0; transition: opacity 0.6s; }
+.web-portada-video[data-visible] { opacity: 1; }
+
+.web-postres { display: grid; gap: 14px; margin-top: 1.5em; }
+.web-postres-video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: #120e0b; display: block; }
+.web-galeria { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.web-galeria figure { margin: 0; }
+.web-galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+.web-galeria figcaption { font-size: 0.95rem; font-weight: 600; margin-top: 6px; }
+.web-comedor { display: grid; gap: 20px; }
+.web-comedor .web-galeria img { aspect-ratio: 4 / 3; }
 
 .web-horario { margin: 0 0 1em; display: grid; gap: 10px; }
 .web-horario div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 18px; background: #fff; border: 1px solid var(--borde); border-radius: 12px; }
@@ -219,10 +232,14 @@
   .web-cabecera { padding: 14px 32px; }
   .web .web-nav a:not(.web-btn) { display: inline; }
   .web-portada { padding: 88px 32px 96px; }
+  .web-portada-foto { align-items: center; }
+  .web-portada-foto::after { background: linear-gradient(to right, rgb(20 28 22 / 0.9) 25%, rgb(20 28 22 / 0.45) 65%, rgb(20 28 22 / 0.2)); }
   .web-seccion { padding: 72px 32px; }
   .web-banda { padding-inline: max(32px, calc((100% - var(--ancho)) / 2 + 32px)); }
   .web-platos { grid-template-columns: repeat(4, 1fr); }
   .web-horario { max-width: 560px; }
+  .web-postres { grid-template-columns: 1.2fr 1fr; align-items: start; }
+  .web-comedor { grid-template-columns: 1fr 1.6fr; align-items: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

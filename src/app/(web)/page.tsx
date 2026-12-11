@@ -2,6 +2,14 @@ import Link from "next/link";
 import { BAR, ENLACES, PLATOS } from "@/web/datos";
 import { existeFoto, Foto } from "@/web/Foto";
 import { Mapa } from "@/web/Mapa";
+import { Video } from "@/web/Video";
+
+const POSTRES = [
+  { clave: "postres/pina", nombre: "Piña con crema catalana", alt: "Piña con crema catalana gratinada, con sus hojas" },
+  { clave: "postres/brownie", nombre: "Brownie con helado y chocolate", alt: "Brownie con bola de helado bañada en chocolate caliente, naranja y guinda" },
+  { clave: "postres/mousse", nombre: "Mousse en vaso", alt: "Mousse en vaso con galleta, guinda, menta y caramelo" },
+  { clave: "postres/canela", nombre: "Crema con canela", alt: "Postre cremoso en vaso con canela y hojas de menta" },
+];
 
 // Datos estructurados para Google (ficha de restaurante).
 const JSON_LD = {
@@ -33,6 +41,7 @@ export default function Inicio() {
 
       <section className={`web-portada${conFoto ? " web-portada-foto" : ""}`}>
         <Foto clave="portada" alt="" sizes="100vw" prioridad className="web-portada-img" />
+        {conFoto && <Video src="/media/video/salon-720.mp4" srcGrande="/media/video/salon-1080.mp4" className="web-portada-img web-portada-video" />}
         <div className="web-portada-texto">
           <p className="web-antetitulo">Monesterio · Badajoz</p>
           <h1>Cocina extremeña y jamón de Monesterio</h1>
@@ -64,6 +73,36 @@ export default function Inicio() {
               <p>{p.texto}</p>
             </li>
           ))}
+        </ul>
+      </section>
+
+      <section id="postres" className="web-seccion">
+        <h2>Postres caseros</h2>
+        <p className="web-sub">Hechos aquí. La piña con crema catalana es de las cosas que más se piden. También hay churros y granizado de limón.</p>
+        <div className="web-postres">
+          <Video src="/media/video/pina-540.mp4" poster="/media/video/pina-540.webp" className="web-postres-video" />
+          <ul className="web-galeria">
+            {POSTRES.map((p) => (
+              <li key={p.clave}>
+                <figure>
+                  <Foto clave={p.clave} alt={p.alt} sizes="(min-width: 900px) 25vw, 50vw" />
+                  <figcaption>{p.nombre}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="web-seccion web-comedor">
+        <div>
+          <h2>El comedor</h2>
+          <p>Mesas con mantel, sillas de madera y luz cálida. Para comer tranquilo, aunque vayas de paso.</p>
+          <Link href="/reservar/" className="web-btn web-btn-primario">Reservar mesa</Link>
+        </div>
+        <ul className="web-galeria web-galeria-2">
+          <li><Foto clave="salon/comedor" alt="Comedor del Bar Extremadura con mesas puestas y lámparas de mimbre" sizes="(min-width: 900px) 30vw, 50vw" /></li>
+          <li><Foto clave="salon/mesa" alt="Mesa puesta con platos, copas y un bonsái" sizes="(min-width: 900px) 30vw, 50vw" /></li>
         </ul>
       </section>
 
