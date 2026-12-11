@@ -36,12 +36,16 @@ export const VARIABLES_PUBLICAS: Record<string, Comprobacion> = {
     valida: esClaveVapidPublica,
     forma: "clave VAPID pública en base64url (87 caracteres, empieza por B)",
   },
-  // Fase 3 (formulario). La secreta de Turnstile es más larga (35 caracteres).
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: {
-    requerida: false,
-    valida: (v) => /^[0-3]x[A-Za-z0-9_-]{18,24}$/.test(v),
-    forma: "site key de Turnstile (0x4AAA…, unos 24 caracteres)",
-  },
+};
+
+// Valores PÚBLICOS de producción (acaban igualmente en el JavaScript que se
+// descarga cualquiera). En el build de Cloudflare se usan si falta la variable,
+// para que publicar no dependa de configurar el panel de Cloudflare. Una variable
+// de build con valor sigue teniendo prioridad (y se comprueba igual).
+export const PRODUCCION: Record<string, string> = {
+  NEXT_PUBLIC_SUPABASE_URL: "https://woiizgaiihfbgdgjtwsi.supabase.co",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_hDWiCGWwMtv_8KJ577Qlhw_KIuckjSM",
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BBoFBlkEtwdo6DLlc1NOaA2IF2zte794SwRXoMyUhDDieKHve3HLL-6Hiwf_Jup8ye9pvXQ7faDlS0RSAhLQdAc",
 };
 
 // Formas de claves secretas que nunca pueden ir en el frontend.

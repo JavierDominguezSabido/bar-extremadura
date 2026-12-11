@@ -291,7 +291,6 @@ test("env público: solo nombres permitidos, con su forma, y nada que parezca se
   assert.deepEqual(comprobarEnvPublico(bueno, true), []);
   assert.deepEqual(comprobarEnvPublico({ ...bueno, NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" }, false), [], "en local vale el Supabase local");
   assert.equal(comprobarEnvPublico({ ...bueno, NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" }, true).length, 1, "en Cloudflare, no");
-  assert.deepEqual(comprobarEnvPublico({ ...bueno, NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA" }, true), []);
 
   const errores = (extra: Record<string, string>) => comprobarEnvPublico({ ...bueno, ...extra }, true);
   // Secretos pegados por error, con un nombre permitido o con uno nuevo
@@ -299,7 +298,6 @@ test("env público: solo nombres permitidos, con su forma, y nada que parezca se
   assert.match(errores({ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY: "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.x" })[0], /JWT/);
   assert.match(errores({ NEXT_PUBLIC_RESEND: "re_123456789abcdef" })[0], /Resend/);
   assert.match(errores({ NEXT_PUBLIC_VAPID_PUBLIC_KEY: '{"kty":"EC","d":"abc"}' })[0], /JWK/);
-  assert.match(errores({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x0000000000000000000000000000000AA" })[0], /forma esperada/, "la secreta de prueba de Turnstile es más larga");
   assert.match(errores({ NEXT_PUBLIC_OTRA: "hola" })[0], /lista de variables públicas/);
   assert.match(errores({ NEXT_PUBLIC_VAPID_PUBLIC_KEY: vapid.slice(1) })[0], /forma esperada/);
   // Ningún mensaje lleva el valor (saldría en el log de build)
@@ -307,4 +305,7 @@ test("env público: solo nombres permitidos, con su forma, y nada que parezca se
   // En Cloudflare, las requeridas tienen que estar
   assert.deepEqual(comprobarEnvPublico({}, true).length, 3);
   assert.deepEqual(comprobarEnvPublico({}, false), []);
+  // Los valores de producción que usa el build de Cloudflare pasan la comprobación
+  const { PRODUCCION } = await import("../env-publico.ts");
+  assert.deepEqual(comprobarEnvPublico(PRODUCCION, true), []);
 });
