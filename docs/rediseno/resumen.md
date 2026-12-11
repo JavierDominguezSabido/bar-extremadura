@@ -49,8 +49,11 @@ UXKIN no se usó (es de pago y no está conectado).
 ## Comprobaciones (todas en verde)
 `npm run lint` · `npm run typecheck` · `npm run test:panel` (16) · `npm run test:funciones:unidad` (10) · `npm run db:test` (409) · `npm run test:concurrencia` · `npm run test:realtime` · `npm run test:funciones` con `SERVE_LOG` (44) · `npm run build` y la web servida con `wrangler dev` (/, /reservar/, /panel/, 404, fuentes, og.jpg).
 
-## Producción
-Ver el apartado "Despliegue" al final (se completa después de subir).
+## Despliegue (11/12/2026)
+- `rediseno/visual` fusionada en `main` y subida. Cloudflare la publicó en unos 30 s.
+- `crear-reserva` desplegada en Supabase (por la plantilla del email). Prueba de humo: OPTIONS → 204 y POST vacío → 400 `datos_no_validos`. Sigue sin pedir JWT y **no se creó ninguna reserva**.
+- En https://bar-extremadura.barextremadura-monesterio.workers.dev responden 200: `/`, `/reservar/` (carga los días reales), `/panel/` (login con el logotipo), `/privacidad/`, `/aviso-legal/`, `og.jpg`, iconos y manifest. Una página que no existe da 404 con la página nueva. [Captura de producción en el móvil](despues/produccion-movil-pantalla.jpg).
+- No entré en el panel de producción: no tengo la contraseña, y no hacía falta.
 
 ## Qué no he podido hacer
 - **Ver la web en un móvil de verdad** (sol, 4G flojo, iPhone y Android): las capturas son de Chrome con la pantalla del móvil simulada.
